@@ -173,8 +173,9 @@ function fmt(s){
 /* ===================== 記録 ===================== */
 let rec=null,T=null,M=null,resetArmed=false;
 const KEY=(c,n)=>'sci1_'+c+'-'+n;
+const normCls=s=>String(s==null?'':s).normalize('NFKC').trim().replace(/\s+/g,'').toUpperCase();
 function loadRec(c,n){let r=null;try{r=JSON.parse(localStorage.getItem(KEY(c,n)))}catch(e){}r=r||{cls:c,no:n,tests:{},m1:null,done:{},r:''};r.unlocked=r.unlocked||{};return r}
-function save(){try{localStorage.setItem(KEY(rec.cls,rec.no),JSON.stringify(rec));localStorage.setItem('sci1_last',rec.cls+','+rec.no)}catch(e){}}
+function save(){try{localStorage.setItem(KEY(rec.cls,rec.no),JSON.stringify(rec));localStorage.setItem('sci1_last',rec.cls+'|'+rec.no)}catch(e){}}
 function b64enc(s){const by=new TextEncoder().encode(s);let b='';by.forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function chk(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36).slice(-4).padStart(4,'0')}
 function makeCode(){
@@ -238,7 +239,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.d
 
 /* ===================== 画面: タイトル ===================== */
 function title(){
- let last=['',''];try{last=(localStorage.getItem('sci1_last')||',').split(',')}catch(e){}
+ let last=['',''];try{const v=localStorage.getItem('sci1_last')||'';let i=v.lastIndexOf('|');if(i<0)i=v.lastIndexOf(',');if(i>=0)last=[v.slice(0,i),v.slice(i+1)]}catch(e){}
  view(`
  <div class="panel" style="text-align:center">
   <span class="tag">TOP SECRET</span>
@@ -248,7 +249,7 @@ function title(){
  <div class="panel">
   <h2>捜査官登録</h2>
   <div class="row2">
-   <div><label for="cls">クラス(組)</label><input id="cls" type="number" inputmode="numeric" min="1" max="99" value="${esc(last[0])}"></div>
+   <div><label for="cls">クラス</label><input id="cls" type="text" maxlength="10" autocomplete="off" autocapitalize="characters" value="${esc(last[0])}"></div>
    <div><label for="no">出席番号</label><input id="no" type="number" inputmode="numeric" min="1" max="99" value="${esc(last[1])}"></div>
   </div>
   <p id="err" class="ngmsg"></p>
@@ -257,8 +258,8 @@ function title(){
  </div>`);
 }
 ACT.start=()=>{
- const c=parseInt($('#cls').value,10),n=parseInt($('#no').value,10);
- if(!(c>=1&&c<=99&&n>=1&&n<=99)){$('#err').textContent='クラスと出席番号を、1〜99の数字で入れてね';return}
+ const c=normCls($('#cls').value),n=parseInt($('#no').value,10);
+ if(!(c.length>=1&&c.length<=10&&n>=1&&n<=99)){$('#err').textContent='クラスを入れて、出席番号は1〜99の数字で入れてね';return}
  rec=loadRec(c,n);save();
  rec.tests.pre?hub():testIntro('pre');
 };
@@ -319,7 +320,7 @@ function hub(){
  resetArmed=false;
  const dm=rec.done,ready=REQUIRED.every(k=>dm[k]),tn=rec.tests;
  const last=tn.dly||tn.post||tn.pre;
- view(`<div class="row"><span class="tag">本部</span><span class="mono mut">${rec.cls}組 ${rec.no}番</span></div>
+ view(`<div class="row"><span class="tag">本部</span><span class="mono mut">${esc(rec.cls)} ／ ${rec.no}番</span></div>
  <h1>ミッション一覧</h1>
  <p class="mut">階級: <b style="color:var(--g)">${tn.post||tn.dly?rankOf(last):'見習い捜査官'}</b></p>`+
  (rec.prog&&rec.tests.pre?`<div class="panel"><p><b>${KT[rec.prog.kind].tag}の途中</b>です(${rec.prog.i+1}問目から)。</p><button class="btn" data-a="testintro" data-k="${rec.prog.kind}">つづきから</button></div>`:'')+

@@ -22,7 +22,7 @@ th{background:#e4eee9}td.l{text-align:left;white-space:normal;min-width:180px}
 <div class="wrap">
 <h1>先生用ページ</h1>
 <h2>授業コントロール(合言葉)</h2>
-<p class="note">授業の進行に合わせて、そのステージの合言葉を黒板やモニターで見せてください。生徒が入力すると、次に進めます。合言葉は<b>日付と組ごと</b>に決まります(翌日には変わり、同じ日でも別の組とは違うコードです)。生徒のタブレットの日付が正しいことが前提です。<br>個人学習や動作確認のときは、生徒用ページのURLの末尾に <b>?free</b> を付けると、合言葉なしで進めます。</p>
+<p class="note">授業の進行に合わせて、そのステージの合言葉を黒板やモニターで見せてください。生徒が入力すると、次に進めます。合言葉は<b>日付とクラスごと</b>に決まります(翌日には変わり、同じ日でも別のクラスとは違うコードです)。生徒のタブレットの日付が正しいことが前提です。<br>個人学習や動作確認のときは、生徒用ページのURLの末尾に <b>?free</b> を付けると、合言葉なしで進めます。</p>
 <div class="note" style="background:#fff7e0;border:1px solid #e3c26b;border-radius:8px;padding:10px 14px;margin:10px 0">
 <b>うっかり見せないための仕組み</b>
 <ul style="margin:6px 0 0;padding-left:1.3em">
@@ -31,7 +31,7 @@ th{background:#e4eee9}td.l{text-align:left;white-space:normal;min-width:180px}
 <li><b>投影用ウィンドウに出す</b>(おすすめ): 別の小さなウィンドウに、選んだ合言葉だけを出します。パソコンの画面を<b>「拡張」</b>にして(Windowsは Win+P)、そのウィンドウだけをプロジェクタ側へ移して全画面にします。この先生用ページは、手元の画面に残ります。</li>
 <li><b>全画面で出す</b>: 画面が「複製」のときに使います。最初は合言葉が隠れた状態で、もう一度クリックすると見えます。</li>
 </ul></div>
-<label>組 <input id="gcls" type="number" min="1" max="99" value="1" style="width:80px;padding:6px"></label>
+<label>クラス <input id="gcls" type="text" maxlength="10" value="1" style="width:130px;padding:6px"></label>
 <label style="margin-left:12px">日付 <input id="gdate" type="date" style="padding:6px"></label>
 <div id="gtable"></div>
 <div id="big" style="display:none;position:fixed;inset:0;background:#0a1410;color:#39ff88;z-index:9;align-items:center;justify-content:center;flex-direction:column;text-align:center;cursor:pointer"></div>
@@ -50,6 +50,7 @@ th{background:#e4eee9}td.l{text-align:left;white-space:normal;min-width:180px}
 'use strict';
 const TOPICS=['パスワード','フィッシング','公衆Wi-Fi'],KS=['pre','post','dly'],KL={pre:'事前',post:'事後',dly:'追跡'},BL={pre:'現状',post:'意図',dly:'実際'};
 const PLAN=['サービスごとに、別のパスワードにする','パスワードを長くする(単語をつなぐ)','多要素認証をオンにする','あやしいメールやSMSのリンクは開かず、公式アプリや公式サイトで確認する','URLの本体(ドメイン)を確かめてから開く','無料Wi-Fiでは、大事な操作をしない(モバイル回線にする)','端末やアプリを、最新にしておく'];
+const normCls=s=>String(s==null?'':s).normalize('NFKC').trim().replace(/\s+/g,'').toUpperCase();
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function chk(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36).slice(-4).padStart(4,'0')}
 function b64dec(p){p=p.replace(/-/g,'+').replace(/_/g,'/');while(p.length%4)p+='=';const bin=atob(p),by=Uint8Array.from(bin,c=>c.charCodeAt(0));return new TextDecoder().decode(by)}
@@ -65,12 +66,12 @@ function build(){
  const lines=document.getElementById('in').value.split(/\r?\n/).map(s=>s.trim().replace(/^"|"$/g,'')).filter(Boolean);
  const map=new Map(),errs=[];
  lines.forEach((l,i)=>{
-  try{const o=decode(l),key=o.c+'-'+o.n,cnt=Object.keys(o.t||{}).length;
+  try{const o=decode(l),key=normCls(o.c)+'-'+o.n,cnt=Object.keys(o.t||{}).length;
    if(!map.has(key)||cnt>=Object.keys(map.get(key).t).length)map.set(key,o)}
   catch(e){errs.push((i+1)+'行目: '+e.message)}
  });
  document.getElementById('msg').innerHTML=errs.map(esc).join('<br>');
- rows=[...map.values()].sort((a,b)=>a.c-b.c||a.n-b.n);
+ rows=[...map.values()].sort((a,b)=>String(a.c).localeCompare(String(b.c),'ja',{numeric:true})||a.n-b.n);
  render();
 }
 const cnt=(o,v)=>{if(!(o.p||[]).length||!o.pd)return '';let n=0;(o.p||[]).forEach(i=>{if(o.pd[i]!==undefined&&o.pd[i]===v)n++});return n};
@@ -91,7 +92,7 @@ function render(){
   h+=`<tr><td>${n}</td>`+KS.map(k=>`<td>${avg(rows.map(o=>o.t[k]?o.t[k].j[2*t]+o.t[k].j[2*t+1]:''))}</td>`).join('')+KS.map(k=>`<td>${avg(rows.map(o=>o.t[k]?o.t[k].b[t]:''))}</td>`).join('')+`</tr>`;
  });
  h+=`<tr><td><b>合計</b></td>`+KS.map(k=>`<td><b>${avg(rows.map(o=>J(o,k)))}</b>/6</td>`).join('')+KS.map(k=>`<td><b>${avg(rows.map(o=>B(o,k)))}</b>/9</td>`).join('')+`</tr></table></div>`;
- h+=`<h2>個人別</h2><div class="scroll"><table><tr><th>組</th><th>番</th>`+KS.map(k=>`<th>判断 ${KL[k]}<br>/6</th>`).join('')+`<th>判断<br>変化</th>`+KS.map(k=>`<th>行動(${BL[k]})<br>/9</th>`).join('')+`<th>行動<br>変化</th><th>PW 初回→最終<br>(0〜4)</th><th>試行</th><th>守りの最初の選択</th><th>計画<br>(選んだ数)</th><th>実行<br>やった/少し/なし</th><th>ほかにやってみること</th></tr>`;
+ h+=`<h2>個人別</h2><div class="scroll"><table><tr><th>クラス</th><th>番</th>`+KS.map(k=>`<th>判断 ${KL[k]}<br>/6</th>`).join('')+`<th>判断<br>変化</th>`+KS.map(k=>`<th>行動(${BL[k]})<br>/9</th>`).join('')+`<th>行動<br>変化</th><th>PW 初回→最終<br>(0〜4)</th><th>試行</th><th>守りの最初の選択</th><th>計画<br>(選んだ数)</th><th>実行<br>やった/少し/なし</th><th>ほかにやってみること</th></tr>`;
  const DN={len:'長くする',uniq:'別にする',mfa:'多要素認証'};
  rows.forEach(o=>{
   const dj=dJ(o),db=dB(o),m=o.m;
@@ -119,16 +120,17 @@ function csv(){
  const blob=new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='security_records.csv';document.body.appendChild(a);a.click();a.remove();
 }
-const lkeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sci1_\d+-\d+$/.test(k))ks.push(k)}
- return ks.sort((a,b)=>{const x=a.slice(5).split('-').map(Number),y=b.slice(5).split('-').map(Number);return x[0]-y[0]||x[1]-y[1]})};
+const parseKey=k=>{const s=k.slice(5),i=s.lastIndexOf('-');return [s.slice(0,i),+s.slice(i+1)]};
+const lkeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sci1_.+-\d+$/.test(k))ks.push(k)}
+ return ks.sort((a,b)=>{const x=parseKey(a),y=parseKey(b);return String(x[0]).localeCompare(String(y[0]),'ja',{numeric:true})||x[1]-y[1]})};
 let armed=false;
 function localList(){
  const el=document.getElementById('local');let ks;
  try{ks=lkeys()}catch(e){el.innerHTML='<p class="err">この端末の保存データは読めません。</p>';return}
  if(!ks.length){el.innerHTML='<p class="note">この端末に保存された記録はありません。</p>';return}
- el.innerHTML='<table><tr><th>組</th><th>番</th><th>保存されている内容</th><th></th></tr>'+ks.map(k=>{
+ el.innerHTML='<table><tr><th>クラス</th><th>番</th><th>保存されている内容</th><th></th></tr>'+ks.map(k=>{
   let r={};try{r=JSON.parse(localStorage.getItem(k))||{}}catch(e){}
-  const cn=k.slice(5).split('-'),t=Object.keys(r.tests||{}).map(x=>KL[x]).join('・');
+  const cn=parseKey(k),t=Object.keys(r.tests||{}).map(x=>KL[x]).join('・');
   const txt=[t,r.done&&r.done.m1?'ミッション1':'',r.prog?'検査の途中':''].filter(Boolean).join('・')||'なし';
   return `<tr><td>${esc(cn[0])}</td><td>${esc(cn[1])}</td><td>${esc(txt)}</td><td><button class="sub" data-del="${esc(k)}">削除</button></td></tr>`}).join('')+
   '</table><button class="sub" id="delall">この端末の記録をすべて削除</button>';
@@ -163,11 +165,11 @@ const gd=document.getElementById('gdate'),gc=document.getElementById('gcls'),big
 {const d=new Date();gd.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
 const MASK='●●●●',peekT={};
 let proj=null,bigK=null,bigOpen=false;
-const codeOf=k=>gateCode(gd.value,parseInt(gc.value,10),k);
+const codeOf=k=>gateCode(gd.value,normCls(gc.value),k);
 function gdraw(){
- const c=parseInt(gc.value,10),t=document.getElementById('gtable');
+ const c=normCls(gc.value),t=document.getElementById('gtable');
  Object.values(peekT).forEach(clearTimeout);
- if(!(c>=1&&c<=99)||!gd.value){t.innerHTML='<p class="err">組(1〜99)と日付を入れてください</p>';return}
+ if(!(c.length>=1&&c.length<=10)||!gd.value){t.innerHTML='<p class="err">クラスと日付を入れてください</p>';return}
  t.innerHTML='<table><tr><th>ステージ</th><th>合言葉</th><th>操作</th></tr>'+STG.map(s=>`<tr><td class="l"><b>${esc(s[1])}</b><span style="display:block;max-width:380px;margin-top:4px;font-size:.85rem;color:#4a6358">${esc(s[2])}</span></td><td id="cv_${s[0]}" style="font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.15em;color:#789">${MASK}</td><td style="white-space:normal;text-align:left"><button class="sub" data-peek="${s[0]}">手元で確認(5秒)</button><button class="sub" data-proj="${s[0]}">投影用ウィンドウに出す</button><button class="sub" data-big="${s[0]}">全画面で出す</button></td></tr>`).join('')+'</table><button class="sub" id="projoff">投影用ウィンドウの表示を消す</button><div id="gmsg" class="err"></div>';
 }
 const PROJ_HTML='<!DOCTYPE html><meta charset="utf-8"><title>投影用</title><body style="margin:0;background:#0a1410;color:#39ff88;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div id="x"></div></body>';
@@ -189,8 +191,8 @@ function projShow(s,code){
 }
 function projClear(){if(proj&&!proj.closed)proj.document.getElementById('x').innerHTML=projIdle}
 function renderBig(){
- const s=STG.find(x=>x[0]===bigK),c=parseInt(gc.value,10);
- big.innerHTML=`<div style="font-size:2rem;margin-bottom:12px">${esc(s[1])}</div><div style="font:700 28vw/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;${bigOpen?'':'color:#2b5c46'}">${bigOpen?esc(codeOf(bigK)):MASK}</div><div style="margin-top:16px;color:#7fa592">${esc(c)}組 ／ ${esc(gd.value)}(${bigOpen?'クリックで閉じる':'クリックで合言葉を表示'})</div>`;
+ const s=STG.find(x=>x[0]===bigK),c=normCls(gc.value);
+ big.innerHTML=`<div style="font-size:2rem;margin-bottom:12px">${esc(s[1])}</div><div style="font:700 28vw/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;${bigOpen?'':'color:#2b5c46'}">${bigOpen?esc(codeOf(bigK)):MASK}</div><div style="margin-top:16px;color:#7fa592">${esc(c)} ／ ${esc(gd.value)}(${bigOpen?'クリックで閉じる':'クリックで合言葉を表示'})</div>`;
 }
 gc.oninput=gdraw;gd.oninput=gdraw;gdraw();
 document.addEventListener('click',e=>{
