@@ -167,7 +167,7 @@ function fmt(s){
 /* ===================== 記録 ===================== */
 let rec=null,T=null,M=null,resetArmed=false;
 const KEY=(c,n)=>'sci1_'+c+'-'+n;
-function loadRec(c,n){let r=null;try{r=JSON.parse(localStorage.getItem(KEY(c,n)))}catch(e){}return r||{cls:c,no:n,tests:{},m1:null,done:{},r:''}}
+function loadRec(c,n){let r=null;try{r=JSON.parse(localStorage.getItem(KEY(c,n)))}catch(e){}r=r||{cls:c,no:n,tests:{},m1:null,done:{},r:''};r.unlocked=r.unlocked||{};return r}
 function save(){try{localStorage.setItem(KEY(rec.cls,rec.no),JSON.stringify(rec));localStorage.setItem('sci1_last',rec.cls+','+rec.no)}catch(e){}}
 function b64enc(s){const by=new TextEncoder().encode(s);let b='';by.forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function chk(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36).slice(-4).padStart(4,'0')}
@@ -183,6 +183,51 @@ const rankOf=t=>RANKS[Math.min(3,Math.floor(sum(t.j)/1.7))];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const view=h=>{app.innerHTML=h;window.scrollTo(0,0)};
 const ACT={};
+
+/* ===================== 授業モード(合言葉で進行をそろえる) ===================== */
+// URLの末尾に ?free を付けると、合言葉なしで自由に進める(個人学習・動作確認用)
+const CLASS_MODE=!/[?&]free\b/.test(location.search);
+const STG={m1:'ミッション1「パスワードを破れ」',m2:'ミッション2「偽メールを見抜け」',m3:'ミッション3「カフェのWi-Fiで盗み見」',post:'昇格試験',dly:'追跡調査'};
+const SUM={
+ m1:'弱いパスワードが一瞬で破られる様子を見て、強さを決めるものを実験で確かめる。最後に、守る方法を試す。',
+ m2:'本物と偽物のメールやURLを見分けるゲーム。見抜くポイントを学ぶ。',
+ m3:'無料Wi-Fiで、通信の中身が丸見えになる様子を見る。暗号化の力を確かめる。',
+ post:'事前の検査とは別の問題で、任務を終えた力を測る。',
+ dly:'時間がたったあとに、力が残っているかを調べる。'};
+const localDate=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function gateCode(date,cls,stage){ // teacher.html と同じ計算
+ let h1=0xdeadbeef,h2=0x41c6ce57;const s='cyber|'+date+'|'+cls+'|'+stage+'|k7';
+ for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+ h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+ return String((h2>>>0)%9000+1000);
+}
+const isLocked=k=>CLASS_MODE&&!(rec.unlocked&&rec.unlocked[k]);
+let gFail=0,gUntil=0;
+function gate(k,fromPre){
+ view(`<span class="tag a">待機中</span><h1>ここまで!</h1>
+ <div class="panel">${fromPre?'<p>適性検査のデータを記録した。結果は、昇格試験のあとで見られる。</p>':''}
+  <p>次は <b>${esc(STG[k])}</b>。<br><span class="mut">${esc(SUM[k])}</span></p>
+  <p>先生の合図があるまで、ここで待とう。</p></div>
+ <div class="panel"><h2>合言葉</h2><p class="mut">先生が見せる4桁の数字を入れてね。</p>
+  <input id="gc" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000">
+  <p id="gerr" class="ngmsg"></p>
+  <button class="btn" data-a="unlock" data-k="${k}">解除する</button></div>
+ <button class="btn sub" data-a="hub">本部へ</button>`);
+}
+ACT.unlock=d=>{
+ const k=d.k,err=$('#gerr'),now=Date.now();
+ if(now<gUntil){err.textContent='まちがいが続いた。'+Math.ceil((gUntil-now)/1000)+'秒待ってね';return}
+ const v=($('#gc').value||'').replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).trim();
+ if(v===gateCode(localDate(),rec.cls,k)){
+  rec.unlocked=rec.unlocked||{};rec.unlocked[k]=true;save();gFail=0;
+  if(k==='post'||k==='dly')testIntro(k);else ACT.mission({id:k});
+ }else{
+  gFail++;
+  if(gFail>=5){gFail=0;gUntil=now+30000;err.textContent='まちがいが続いた。30秒待ってね'}
+  else err.textContent='合言葉がちがうよ。先生の表示をもう一度見てね';
+ }
+};
 app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset,b)});
 
 /* ===================== 画面: タイトル ===================== */
@@ -252,8 +297,10 @@ ACT.ans=d=>{
  if(T.i<T.seq.length){rec.prog={kind:T.kind,i:T.i,b:T.b.slice(),j:T.j.slice()};save();question()}else{
   delete rec.prog;
   rec.tests[T.kind]={b:T.b,j:T.j,d:new Date().toISOString().slice(0,10)};save();
-  if(T.kind==='pre')view(`<span class="tag">登録完了</span><h1>配属が決まった</h1><div class="panel"><p>適性検査、おつかれさま。<br>それでは最初の任務に向かおう。</p></div><button class="btn" data-a="hub">本部へ</button>`);
-  else result();
+  if(T.kind==='pre'){
+   if(isLocked('m1'))gate('m1',true);
+   else view(`<span class="tag">登録完了</span><h1>配属が決まった</h1><div class="panel"><p>適性検査、おつかれさま。<br>それでは最初の任務に向かおう。</p></div><button class="btn" data-a="hub">本部へ</button>`);
+  }else result();
  }
 };
 
@@ -271,18 +318,18 @@ function hub(){
  <p class="mut">階級: <b style="color:var(--g)">${tn.post||tn.dly?rankOf(last):'見習い捜査官'}</b></p>`+
  (rec.prog&&rec.tests.pre?`<div class="panel"><p><b>${KT[rec.prog.kind].tag}の途中</b>です(${rec.prog.i+1}問目から)。</p><button class="btn" data-a="testintro" data-k="${rec.prog.kind}">つづきから</button></div>`:'')+
  MS.map(m=>`<button class="card ${dm[m.id]?'done':''}" ${m.ok?`data-a="mission" data-id="${m.id}"`:'disabled'}>
-   <span class="n">MISSION ${m.n} ${dm[m.id]?'／ CLEAR':''}</span><br><b style="font-size:1.1rem">${m.t}</b><br><span class="mut">${m.d}</span></button>`).join('')+
+   <span class="n">MISSION ${m.n} ${dm[m.id]?'／ CLEAR':(m.ok&&isLocked(m.id)?'／ 🔒 先生の合図待ち':'')}</span><br><b style="font-size:1.1rem">${m.t}</b><br><span class="mut">${m.d}</span></button>`).join('')+
  `<div class="panel"><h2>昇格試験</h2>
   <p class="mut">${ready?'任務は完了した。昇格試験に進める。':'任務をクリアすると、昇格試験に進める。'}</p>
-  <button class="btn" data-a="testintro" data-k="post" ${ready?'':'disabled'}>${tn.post?'昇格試験をもう一度受ける':'昇格試験を受ける'}</button>
+  <button class="btn" data-a="testintro" data-k="post" ${ready?'':'disabled'}>${ready&&isLocked('post')?'🔒 先生の合図待ち(合言葉を入れる)':(tn.post?'昇格試験をもう一度受ける':'昇格試験を受ける')}</button>
   ${tn.post?'<button class="btn sub" data-a="result">結果と記録コードを見る</button>':''}
  </div>
- ${tn.post?`<div class="panel"><h2>追跡調査</h2><p class="mut">1か月ほどたったら、受けてみよう。力が残っているか調べる。</p><button class="btn sub" data-a="testintro" data-k="dly">追跡調査を受ける</button></div>`:''}
+ ${tn.post?`<div class="panel"><h2>追跡調査</h2><p class="mut">1か月ほどたったら、受けてみよう。力が残っているか調べる。</p><button class="btn sub" data-a="testintro" data-k="dly">${isLocked('dly')?'🔒 先生の合図待ち(合言葉を入れる)':'追跡調査を受ける'}</button></div>`:''}
  <div style="margin-top:24px"><button class="back" data-a="logout">← 登録画面にもどる</button> <button class="back" data-a="reset" id="rs">この記録を消す</button></div>`);
 }
 ACT.hub=hub;
 ACT.logout=()=>{rec=null;title()};
-ACT.testintro=d=>testIntro(d.k);
+ACT.testintro=d=>{if(d.k!=='pre'&&isLocked(d.k))gate(d.k);else testIntro(d.k)};
 ACT.reset=(d,b)=>{if(!resetArmed){resetArmed=true;b.textContent='本当に消す(もう一度タップ)';b.style.color='var(--r)';return}try{localStorage.removeItem(KEY(rec.cls,rec.no))}catch(e){}rec=null;title()};
 
 /* ===================== 画面: 結果 ===================== */
@@ -332,6 +379,7 @@ ACT.copy=()=>{
 /* ===================== ミッション1 ===================== */
 const ACC=[{n:'社員A',pw:'1234'},{n:'社員B',pw:'sakura2008'},{n:'社員C',pw:'Taro@1999'},{n:'社員D',pw:'kT9#mPq2vL'},{n:'社員E',pw:'purple-tiger-moon-rice-lamp-pond'}];
 ACT.mission=d=>{
+ if(isLocked(d.id)){gate(d.id);return}
  if(d.id==='m1'){M={step:'intro',tried:{},busy:false,qa:null,tries:0,l1:null,l2:null,d1:null,n2:0,tog:{len:0,uniq:0,mfa:0},pool:{d:1,l:1,u:0,s:0},len:8};m1()}
 };
 function m1(){({intro:m1intro,attack:m1attack,quiz:m1quiz,lab:m1lab,defend:m1defend,clear:m1clear})[M.step]()}

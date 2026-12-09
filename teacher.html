@@ -20,7 +20,22 @@ th{background:#e4eee9}td.l{text-align:left;white-space:normal;min-width:180px}
 </head>
 <body>
 <div class="wrap">
-<h1>記録コード集計(先生用)</h1>
+<h1>先生用ページ</h1>
+<h2>授業コントロール(合言葉)</h2>
+<p class="note">授業の進行に合わせて、そのステージの合言葉を黒板やモニターで見せてください。生徒が入力すると、次に進めます。合言葉は<b>日付と組ごと</b>に決まります(翌日には変わり、同じ日でも別の組とは違うコードです)。生徒のタブレットの日付が正しいことが前提です。<br>個人学習や動作確認のときは、生徒用ページのURLの末尾に <b>?free</b> を付けると、合言葉なしで進めます。</p>
+<div class="note" style="background:#fff7e0;border:1px solid #e3c26b;border-radius:8px;padding:10px 14px;margin:10px 0">
+<b>うっかり見せないための仕組み</b>
+<ul style="margin:6px 0 0;padding-left:1.3em">
+<li>合言葉は、初期状態では「●●●●」で隠れています。この画面をそのまま投影しても、見えません。</li>
+<li><b>手元で確認</b>: 先生が自分の画面で確かめるときに使います。5秒たつと、自動でまた隠れます。</li>
+<li><b>投影用ウィンドウに出す</b>(おすすめ): 別の小さなウィンドウに、選んだ合言葉だけを出します。パソコンの画面を<b>「拡張」</b>にして(Windowsは Win+P)、そのウィンドウだけをプロジェクタ側へ移して全画面にします。この先生用ページは、手元の画面に残ります。</li>
+<li><b>全画面で出す</b>: 画面が「複製」のときに使います。最初は合言葉が隠れた状態で、もう一度クリックすると見えます。</li>
+</ul></div>
+<label>組 <input id="gcls" type="number" min="1" max="99" value="1" style="width:80px;padding:6px"></label>
+<label style="margin-left:12px">日付 <input id="gdate" type="date" style="padding:6px"></label>
+<div id="gtable"></div>
+<div id="big" style="display:none;position:fixed;inset:0;background:#0a1410;color:#39ff88;z-index:9;align-items:center;justify-content:center;flex-direction:column;text-align:center;cursor:pointer"></div>
+<h2>記録コードの集計</h2>
 <p class="note">Teamsのフォーム回答(Excel)から、記録コードの列をコピーして貼り付けます。1行に1コード。同じクラス・番号が重複した場合は、検査の数が多いものを採用します。データはこのページ内だけで処理され、どこにも送信されません。</p>
 <textarea id="in" placeholder="SCI1-…（1行に1つ）"></textarea>
 <button id="go">集計する</button><button class="sub" id="csv">CSVをダウンロード</button>
@@ -126,6 +141,67 @@ document.addEventListener('click',e=>{
  }
 });
 localList();
+
+/* ---- 合言葉(index.html と同じ計算) ---- */
+const STG=[
+ ['m1','ミッション1「パスワードを破れ」','弱いパスワードが一瞬で破られる様子を見て、強さを決めるのは「長さ」だと実験で確かめる。最後に、使い回しで漏れた場面で、対策(別のパスワード・多要素認証)を試す。(約8分)'],
+ ['m2','ミッション2「偽メールを見抜け」','本物と偽物のメール・SMS・URLを次々に見分けるゲーム。送信元・URL・急かす文面など、見抜くポイントを判定しながら学ぶ。(約8分・制作中)'],
+ ['m3','ミッション3「カフェのWi-Fiで盗み見」','無料Wi-Fiで、暗号化されていない通信の中身が丸見えになる様子を見る。HTTPS(暗号化)にすると読めなくなることを確かめる。(約8分・制作中)'],
+ ['post','昇格試験','事前の検査とは別の問題で、任務を終えた力を測る。結果と、事前からの変化が見られる。(約5分)'],
+ ['dly','追跡調査','1か月後などに、同じ観点で、力が残っているかを調べる。(約5分)']];
+function gateCode(date,cls,stage){
+ let h1=0xdeadbeef,h2=0x41c6ce57;const s='cyber|'+date+'|'+cls+'|'+stage+'|k7';
+ for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+ h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);
+ h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+ return String((h2>>>0)%9000+1000);
+}
+const gd=document.getElementById('gdate'),gc=document.getElementById('gcls'),big=document.getElementById('big');
+{const d=new Date();gd.value=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+const MASK='●●●●',peekT={};
+let proj=null,bigK=null,bigOpen=false;
+const codeOf=k=>gateCode(gd.value,parseInt(gc.value,10),k);
+function gdraw(){
+ const c=parseInt(gc.value,10),t=document.getElementById('gtable');
+ Object.values(peekT).forEach(clearTimeout);
+ if(!(c>=1&&c<=99)||!gd.value){t.innerHTML='<p class="err">組(1〜99)と日付を入れてください</p>';return}
+ t.innerHTML='<table><tr><th>ステージ</th><th>合言葉</th><th>操作</th></tr>'+STG.map(s=>`<tr><td class="l"><b>${esc(s[1])}</b><span style="display:block;max-width:380px;margin-top:4px;font-size:.85rem;color:#4a6358">${esc(s[2])}</span></td><td id="cv_${s[0]}" style="font:700 1.6rem ui-monospace,Menlo,Consolas,monospace;letter-spacing:.15em;color:#789">${MASK}</td><td style="white-space:normal;text-align:left"><button class="sub" data-peek="${s[0]}">手元で確認(5秒)</button><button class="sub" data-proj="${s[0]}">投影用ウィンドウに出す</button><button class="sub" data-big="${s[0]}">全画面で出す</button></td></tr>`).join('')+'</table><button class="sub" id="projoff">投影用ウィンドウの表示を消す</button><div id="gmsg" class="err"></div>';
+}
+const PROJ_HTML='<!DOCTYPE html><meta charset="utf-8"><title>投影用</title><body style="margin:0;background:#0a1410;color:#39ff88;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;text-align:center"><div id="x"></div></body>';
+const projIdle='<div style="color:#2b5c46;font-size:2rem">サイバー捜査局</div>';
+function projWin(){
+ if(proj&&!proj.closed)return proj;
+ proj=window.open('','cyber_proj','popup,width=960,height=600');
+ if(!proj)return null;
+ proj.document.open();proj.document.write(PROJ_HTML);proj.document.close();
+ proj.document.getElementById('x').innerHTML=projIdle;
+ return proj;
+}
+function projShow(s,code){
+ const w=projWin(),m=document.getElementById('gmsg');
+ if(!w){m.textContent='投影用ウィンドウを開けませんでした。ブラウザのポップアップを許可するか、「全画面で出す」を使ってください。';return}
+ m.textContent='';
+ w.document.getElementById('x').innerHTML=`<div style="font-size:2rem;margin-bottom:12px">${esc(s[1])}</div><div style="font:700 28vw/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em">${esc(code)}</div>`;
+ w.focus();
+}
+function projClear(){if(proj&&!proj.closed)proj.document.getElementById('x').innerHTML=projIdle}
+function renderBig(){
+ const s=STG.find(x=>x[0]===bigK),c=parseInt(gc.value,10);
+ big.innerHTML=`<div style="font-size:2rem;margin-bottom:12px">${esc(s[1])}</div><div style="font:700 28vw/1 ui-monospace,Menlo,Consolas,monospace;letter-spacing:.08em;${bigOpen?'':'color:#2b5c46'}">${bigOpen?esc(codeOf(bigK)):MASK}</div><div style="margin-top:16px;color:#7fa592">${esc(c)}組 ／ ${esc(gd.value)}(${bigOpen?'クリックで閉じる':'クリックで合言葉を表示'})</div>`;
+}
+gc.oninput=gdraw;gd.oninput=gdraw;gdraw();
+document.addEventListener('click',e=>{
+ const q=e.target.closest('[data-peek],[data-proj],[data-big],#projoff');
+ if(q){
+  if(q.id==='projoff'){projClear();return}
+  const k=q.dataset.peek||q.dataset.proj||q.dataset.big,s=STG.find(x=>x[0]===k);
+  if(q.dataset.peek){const el=document.getElementById('cv_'+k);el.textContent=codeOf(k);el.style.color='#1c2b26';clearTimeout(peekT[k]);peekT[k]=setTimeout(()=>{el.textContent=MASK;el.style.color='#789'},5000);return}
+  if(q.dataset.proj){projShow(s,codeOf(k));return}
+  if(q.dataset.big){bigK=k;bigOpen=false;renderBig();big.style.display='flex';return}
+ }
+ if(e.target.closest('#big')){if(!bigOpen){bigOpen=true;renderBig()}else big.style.display='none'}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')big.style.display='none'});
 document.getElementById('go').onclick=build;
 document.getElementById('csv').onclick=csv;
 })();
