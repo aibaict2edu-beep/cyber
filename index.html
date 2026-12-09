@@ -213,21 +213,34 @@ ACT.start=()=>{
 };
 
 /* ===================== 画面: 検査 ===================== */
+const buildSeq=kind=>BEH.map(x=>({...x,type:'b'})).concat(JUD[kind].map(x=>({...x,type:'j'})));
 function testIntro(kind){
- const k=KT[kind];
+ const k=KT[kind],pr=rec.prog&&rec.prog.kind===kind?rec.prog:null;
  view(`<span class="tag c">${k.tag}</span><h1>${k.h}</h1>
- <div class="panel"><p>${k.p}</p><p class="mut">全${BEH.length+JUD[kind].length}問。1問ずつ、タップして答える。</p></div>
- <button class="btn" data-a="testgo" data-k="${kind}">検査を始める</button>
- ${rec.tests.pre?'<button class="btn sub" data-a="hub">本部にもどる</button>':''}`);
+ <div class="panel"><p>${k.p}</p><p class="mut">全${BEH.length+JUD[kind].length}問。1問ずつ、タップして答える。途中でやめても、あとで続きからできる。</p></div>
+ ${pr?`<button class="btn" data-a="testresume" data-k="${kind}">つづきから(${pr.i+1}問目から)</button><button class="btn sub" data-a="testgo" data-k="${kind}">最初からやり直す</button>`
+     :`<button class="btn" data-a="testgo" data-k="${kind}">検査を始める</button>`}
+ ${rec.tests.pre?'<button class="btn sub" data-a="hub">本部にもどる</button>':'<button class="btn sub" data-a="logout">登録画面にもどる</button>'}`);
 }
 ACT.testgo=d=>{
  const kind=d.k;
- T={kind,i:0,b:[0,0,0],j:[],seq:BEH.map(x=>({...x,type:'b'})).concat(JUD[kind].map(x=>({...x,type:'j'})))};
+ delete rec.prog;save();
+ T={kind,i:0,b:[0,0,0],j:[],seq:buildSeq(kind)};
  question();
+};
+ACT.testresume=d=>{
+ const p=rec.prog;if(!p||p.kind!==d.k){ACT.testgo(d);return}
+ T={kind:p.kind,i:p.i,b:p.b.slice(),j:p.j.slice(),seq:buildSeq(p.kind)};
+ question();
+};
+ACT.pause=()=>{
+ rec.prog={kind:T.kind,i:T.i,b:T.b.slice(),j:T.j.slice()};save();
+ if(rec.tests.pre)hub();else{rec=null;title()}
 };
 function question(){
  const it=T.seq[T.i],order=shuffle([0,1,2,3]);
- view(`<div class="mono mut">${KT[T.kind].tag} ${T.i+1}/${T.seq.length}</div>
+ view(`<button class="back" data-a="pause">⏸ 中断する(あとで続きから)</button>
+ <div class="mono mut">${KT[T.kind].tag} ${T.i+1}/${T.seq.length}</div>
  <div class="bar"><i style="width:${T.i/T.seq.length*100}%"></i></div>
  <span class="tag ${it.type==='b'?'c':'a'}">${it.type==='b'?'ふだんの行動':'判断力'}・${TOPICS[it.t]}</span>
  <h2>${esc(it.q)}</h2>`+order.map(k=>`<button class="opt" data-a="ans" data-k="${k}">${esc(it.o[k])}</button>`).join(''));
@@ -236,7 +249,8 @@ ACT.ans=d=>{
  const it=T.seq[T.i],k=+d.k;
  if(it.type==='b')T.b[it.t]=k;else T.j.push(k===it.a?1:0);
  T.i++;
- if(T.i<T.seq.length)question();else{
+ if(T.i<T.seq.length){rec.prog={kind:T.kind,i:T.i,b:T.b.slice(),j:T.j.slice()};save();question()}else{
+  delete rec.prog;
   rec.tests[T.kind]={b:T.b,j:T.j,d:new Date().toISOString().slice(0,10)};save();
   if(T.kind==='pre')view(`<span class="tag">登録完了</span><h1>配属が決まった</h1><div class="panel"><p>適性検査、おつかれさま。<br>それでは最初の任務に向かおう。</p></div><button class="btn" data-a="hub">本部へ</button>`);
   else result();
@@ -255,6 +269,7 @@ function hub(){
  view(`<div class="row"><span class="tag">本部</span><span class="mono mut">${rec.cls}組 ${rec.no}番</span></div>
  <h1>ミッション一覧</h1>
  <p class="mut">階級: <b style="color:var(--g)">${tn.post||tn.dly?rankOf(last):'見習い捜査官'}</b></p>`+
+ (rec.prog&&rec.tests.pre?`<div class="panel"><p><b>${KT[rec.prog.kind].tag}の途中</b>です(${rec.prog.i+1}問目から)。</p><button class="btn" data-a="testintro" data-k="${rec.prog.kind}">つづきから</button></div>`:'')+
  MS.map(m=>`<button class="card ${dm[m.id]?'done':''}" ${m.ok?`data-a="mission" data-id="${m.id}"`:'disabled'}>
    <span class="n">MISSION ${m.n} ${dm[m.id]?'／ CLEAR':''}</span><br><b style="font-size:1.1rem">${m.t}</b><br><span class="mut">${m.d}</span></button>`).join('')+
  `<div class="panel"><h2>昇格試験</h2>

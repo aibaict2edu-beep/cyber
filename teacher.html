@@ -26,6 +26,9 @@ th{background:#e4eee9}td.l{text-align:left;white-space:normal;min-width:180px}
 <button id="go">集計する</button><button class="sub" id="csv">CSVをダウンロード</button>
 <div id="msg" class="err"></div>
 <div id="out"></div>
+<h2>この端末に保存されている記録</h2>
+<p class="note">いま開いているこの端末(ブラウザ)の記録だけが対象です。授業用の共有タブレットなどで、生徒の記録を消すときに使います。生徒それぞれの端末の記録は、その端末で「この記録を消す」を押すか、その端末でこのページを開いて削除してください。Teamsのフォームに提出済みの回答は、Forms側で削除します。</p>
+<div id="local"></div>
 </div>
 <script>
 (()=>{
@@ -98,6 +101,31 @@ function csv(){
  const blob=new Blob(['﻿'+text],{type:'text/csv;charset=utf-8'});
  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='security_records.csv';document.body.appendChild(a);a.click();a.remove();
 }
+const lkeys=()=>{const ks=[];for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sci1_\d+-\d+$/.test(k))ks.push(k)}
+ return ks.sort((a,b)=>{const x=a.slice(5).split('-').map(Number),y=b.slice(5).split('-').map(Number);return x[0]-y[0]||x[1]-y[1]})};
+let armed=false;
+function localList(){
+ const el=document.getElementById('local');let ks;
+ try{ks=lkeys()}catch(e){el.innerHTML='<p class="err">この端末の保存データは読めません。</p>';return}
+ if(!ks.length){el.innerHTML='<p class="note">この端末に保存された記録はありません。</p>';return}
+ el.innerHTML='<table><tr><th>組</th><th>番</th><th>保存されている内容</th><th></th></tr>'+ks.map(k=>{
+  let r={};try{r=JSON.parse(localStorage.getItem(k))||{}}catch(e){}
+  const cn=k.slice(5).split('-'),t=Object.keys(r.tests||{}).map(x=>KL[x]).join('・');
+  const txt=[t,r.done&&r.done.m1?'ミッション1':'',r.prog?'検査の途中':''].filter(Boolean).join('・')||'なし';
+  return `<tr><td>${esc(cn[0])}</td><td>${esc(cn[1])}</td><td>${esc(txt)}</td><td><button class="sub" data-del="${esc(k)}">削除</button></td></tr>`}).join('')+
+  '</table><button class="sub" id="delall">この端末の記録をすべて削除</button>';
+ armed=false;
+}
+document.addEventListener('click',e=>{
+ const d=e.target.closest('[data-del]');
+ if(d){try{localStorage.removeItem(d.dataset.del)}catch(x){}localList();return}
+ if(e.target.id==='delall'){
+  if(!armed){armed=true;e.target.textContent='本当に全部消す(もう一度押す)';e.target.style.color='#c0392b';e.target.style.borderColor='#c0392b';return}
+  try{lkeys().forEach(k=>localStorage.removeItem(k));localStorage.removeItem('sci1_last')}catch(x){}
+  localList();
+ }
+});
+localList();
 document.getElementById('go').onclick=build;
 document.getElementById('csv').onclick=csv;
 })();
