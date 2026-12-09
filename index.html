@@ -71,6 +71,9 @@ const app=document.getElementById('app');
 const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const TOPICS=['パスワード','フィッシング','公衆Wi-Fi'];
+// URLの末尾に ?pw を付けると「パスワードだけ」の授業モード(検査はパスワード2問+行動1問だけ)。ふだんは何も変わらない
+const MINI=/[?&]pw\b/.test(location.search);
+const MINI_PLAN=[0,1,2];
 const REQUIRED=['m1'];            // 完成版では ['m1','m2','m3'] にする
 const RATE=1e10;                  // 1秒に100億回(データが盗まれた場合の目安)
 const LV=[{n:'即破られる',c:'#ff5470'},{n:'1日もたない',c:'#ff8a4d'},{n:'1年もたない',c:'#ffb84d'},{n:'100年もたない',c:'#9be15d'},{n:'100年以上もつ',c:'#39ff88'}];
@@ -186,7 +189,7 @@ function makeCode(){
 }
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const topicJ=(t,k)=>t.j[2*k]+t.j[2*k+1];
-const rankOf=t=>RANKS[Math.min(3,Math.floor(sum(t.j)/1.7))];
+const rankOf=t=>t.mini?RANKS[[0,1,3][Math.min(2,sum(t.j))]]:RANKS[Math.min(3,Math.floor(sum(t.j)/1.7))];
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const view=h=>{app.innerHTML=h;window.scrollTo(0,0)};
 const ACT={};
@@ -244,7 +247,7 @@ function title(){
  <div class="panel" style="text-align:center">
   <span class="tag">TOP SECRET</span>
   <h1 class="mono">サイバー捜査局</h1>
-  <p>今日から君は、この局の新人捜査官。<br>「破られる側」を体験して、「守る方法」を身につけよう。</p>
+  ${MINI?'<p class="mut">授業用:パスワード編</p>':''}<p>今日から君は、この局の新人捜査官。<br>「破られる側」を体験して、「守る方法」を身につけよう。</p>
  </div>
  <div class="panel">
   <h2>捜査官登録</h2>
@@ -265,11 +268,11 @@ ACT.start=()=>{
 };
 
 /* ===================== 画面: 検査 ===================== */
-const buildSeq=kind=>BEH.map(x=>({...x,type:'b'})).concat(JUD[kind].map(x=>({...x,type:'j'})));
+const buildSeq=kind=>BEH.filter(x=>!MINI||x.t===0).map(x=>({...x,type:'b'})).concat(JUD[kind].filter(x=>!MINI||x.t===0).map(x=>({...x,type:'j'})));
 function testIntro(kind){
  const k=KT[kind],pr=rec.prog&&rec.prog.kind===kind?rec.prog:null;
  view(`<span class="tag c">${k.tag}</span><h1>${k.h}</h1>
- <div class="panel"><p>${k.p}</p><p class="mut">全${BEH.length+JUD[kind].length}問。1問ずつ、タップして答える。途中でやめても、あとで続きからできる。</p></div>
+ <div class="panel"><p>${k.p}</p><p class="mut">全${buildSeq(kind).length}問。1問ずつ、タップして答える。途中でやめても、あとで続きからできる。</p></div>
  ${pr?`<button class="btn" data-a="testresume" data-k="${kind}">つづきから(${pr.i+1}問目から)</button><button class="btn sub" data-a="testgo" data-k="${kind}">最初からやり直す</button>`
      :`<button class="btn" data-a="testgo" data-k="${kind}">検査を始める</button>`}
  ${rec.tests.pre?'<button class="btn sub" data-a="hub">本部にもどる</button>':'<button class="btn sub" data-a="logout">登録画面にもどる</button>'}`);
@@ -303,7 +306,7 @@ ACT.ans=d=>{
  T.i++;
  if(T.i<T.seq.length){rec.prog={kind:T.kind,i:T.i,b:T.b.slice(),j:T.j.slice()};save();question()}else{
   delete rec.prog;
-  rec.tests[T.kind]={b:T.b,j:T.j,d:new Date().toISOString().slice(0,10)};save();
+  rec.tests[T.kind]={b:MINI?[T.b[0],null,null]:T.b,j:T.j,d:new Date().toISOString().slice(0,10)};if(MINI)rec.tests[T.kind].mini=1;save();
   if(T.kind==='pre'){
    if(isLocked('m1'))gate('m1',true);
    else view(`<span class="tag">登録完了</span><h1>配属が決まった</h1><div class="panel"><p>適性検査、おつかれさま。<br>それでは最初の任務に向かおう。</p></div><button class="btn" data-a="hub">本部へ</button>`);
@@ -321,10 +324,10 @@ function hub(){
  const dm=rec.done,ready=REQUIRED.every(k=>dm[k]),tn=rec.tests;
  const last=tn.dly||tn.post||tn.pre;
  view(`<div class="row"><span class="tag">本部</span><span class="mono mut">${esc(rec.cls)} ／ ${rec.no}番</span></div>
- <h1>ミッション一覧</h1>
+ <h1>ミッション一覧</h1>${MINI?'<p class="mut">今日は「パスワード編」。ミッション1と、パスワードだけの検査を行う。</p>':''}
  <p class="mut">階級: <b style="color:var(--g)">${tn.post||tn.dly?rankOf(last):'見習い捜査官'}</b></p>`+
  (rec.prog&&rec.tests.pre?`<div class="panel"><p><b>${KT[rec.prog.kind].tag}の途中</b>です(${rec.prog.i+1}問目から)。</p><button class="btn" data-a="testintro" data-k="${rec.prog.kind}">つづきから</button></div>`:'')+
- MS.map(m=>`<button class="card ${dm[m.id]?'done':''}" ${m.ok?`data-a="mission" data-id="${m.id}"`:'disabled'}>
+ MS.filter(m=>!MINI||m.id==='m1').map(m=>`<button class="card ${dm[m.id]?'done':''}" ${m.ok?`data-a="mission" data-id="${m.id}"`:'disabled'}>
    <span class="n">MISSION ${m.n} ${dm[m.id]?'／ CLEAR':(m.ok&&isLocked(m.id)?'／ 🔒 先生の合図待ち':'')}</span><br><b style="font-size:1.1rem">${m.t}</b><br><span class="mut">${m.d}</span></button>`).join('')+
  `<div class="panel"><h2>昇格試験</h2>
   <p class="mut">${ready?'任務は完了した。昇格試験に進める。':'任務をクリアすると、昇格試験に進める。'}</p>
@@ -344,20 +347,21 @@ const bars=(n,m)=>'■'.repeat(n)+'□'.repeat(m-n);
 function result(){
  const kinds=['pre','post','dly'].filter(k=>rec.tests[k]),KL={pre:'事前',post:'事後',dly:'追跡'};
  const first=rec.tests[kinds[0]],lastK=kinds[kinds.length-1],last=rec.tests[lastK];
+ const mini=kinds.some(k=>rec.tests[k].mini),TS=TOPICS.map((n,t)=>t).filter(t=>!mini||t===0),JM=mini?2:6;
  const head=kinds.map(k=>`<th>${KL[k]}</th>`).join(''),headB=kinds.map(k=>`<th>${BL[k]}</th>`).join('');
- const rowJ=TOPICS.map((n,t)=>`<tr><td>${n}</td>${kinds.map(k=>`<td class="mono">${bars(topicJ(rec.tests[k],t),2)}</td>`).join('')}</tr>`).join('');
- const rowB=TOPICS.map((n,t)=>`<tr><td>${n}</td>${kinds.map(k=>`<td class="mono">${bars(rec.tests[k].b[t],3)}</td>`).join('')}</tr>`).join('');
+ const rowJ=TS.map(t=>`<tr><td>${TOPICS[t]}</td>${kinds.map(k=>`<td class="mono">${bars(topicJ(rec.tests[k],t),2)}</td>`).join('')}</tr>`).join('');
+ const rowB=TS.map(t=>`<tr><td>${TOPICS[t]}</td>${kinds.map(k=>`<td class="mono">${bars(rec.tests[k].b[t],3)}</td>`).join('')}</tr>`).join('');
  let change='';
  if(kinds.length>1){
-  change=`<div class="panel"><h2>行動の変化</h2>`+TOPICS.map((n,t)=>{
+  change=`<div class="panel"><h2>行動の変化</h2>`+TS.map(t=>{const n=TOPICS[t];
    const a=first.b[t],b=last.b[t];
    return `<p><b>${n}</b><br><span class="mut">${BL[kinds[0]]}:</span> ${esc(BEH[t].o[a])}<br><span class="${b>a?'up':''}">${BL[lastK]}: ${esc(BEH[t].o[b])}${b>a?' ▲':''}</span></p>`}).join('')+`</div>`;
  }
- const wrong=JUD[lastK].map((q,i)=>({q,i})).filter(x=>last.j[x.i]===0);
+ const wrong=JUD[lastK].filter(q=>!last.mini||q.t===0).map((q,i)=>({q,i})).filter(x=>last.j[x.i]===0);
  const review=wrong.length?`<div class="panel"><h2>まちがえた問題の解説</h2>`+wrong.map(x=>`<p><b>${esc(x.q.q)}</b><br><span class="up">答え: ${esc(x.q.o[x.q.a])}</span><br>${esc(x.q.e)}</p>`).join('')+`</div>`:`<div class="panel"><p class="okmsg">全問正解! すばらしい。</p></div>`;
  view(`<span class="tag">結果</span><h1>${KL[lastK]}の結果</h1>
  <div class="panel" style="text-align:center"><div class="mut">階級</div><div class="big" style="color:var(--g)">${rankOf(last)}</div>
-  <div class="mut">判断力 ${kinds.map(k=>sum(rec.tests[k].j)+'/6').join(' → ')}</div></div>
+  <div class="mut">判断力 ${kinds.map(k=>sum(rec.tests[k].j)+'/'+JM).join(' → ')}</div></div>
  <div class="panel"><h2>判断力(できた数/2問)</h2><table><tr><th></th>${head}</tr>${rowJ}</table></div>
  <div class="panel"><h2>行動の安全度(最大3)</h2><table><tr><th></th>${headB}</tr>${rowB}</table></div>
  ${change}${review}
@@ -378,7 +382,7 @@ function planHtml(lastK){
   return `<div class="panel"><h2>決めたことは、できた?</h2>`+(plan.length?plan.map(i=>`<div style="margin:14px 0"><div>${esc(PLAN[i])}</div><div>${[['2','やった'],['1','少しやった'],['0','やっていない']].map(([v,l])=>`<button class="chip ${pd[i]!==undefined&&String(pd[i])===v?'sel':''}" data-a="done" data-i="${i}" data-v="${v}">${l}</button>`).join('')}</div></div>`).join(''):'<p class="mut">前回は、決めたことがなかった。</p>')+`</div>`;
  }
  return `<div class="panel"><h2>今日から、やってみること</h2><p class="mut">できそうなものを選ぼう(いくつでもOK)。1か月後に、やってみたか聞くよ。</p>`+
-  PLAN.map((t,i)=>`<button class="tog ${plan.includes(i)?'on':''}" data-a="plan" data-i="${i}"><span class="sw"></span><span>${esc(t)}</span></button>`).join('')+`</div>`;
+  PLAN.map((t,i)=>MINI&&!MINI_PLAN.includes(i)?'':`<button class="tog ${plan.includes(i)?'on':''}" data-a="plan" data-i="${i}"><span class="sw"></span><span>${esc(t)}</span></button>`).join('')+`</div>`;
 }
 ACT.plan=(d,b)=>{
  const i=+d.i;rec.plan=rec.plan||[];

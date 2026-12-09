@@ -23,6 +23,7 @@ th{background:#e4eee9}td.l{text-align:left;white-space:normal;min-width:180px}
 <h1>先生用ページ</h1>
 <h2>授業コントロール(合言葉)</h2>
 <p class="note">授業の進行に合わせて、そのステージの合言葉を黒板やモニターで見せてください。生徒が入力すると、次に進めます。合言葉は<b>日付とクラスごと</b>に決まります(翌日には変わり、同じ日でも別のクラスとは違うコードです)。生徒のタブレットの日付が正しいことが前提です。<br>個人学習や動作確認のときは、生徒用ページのURLの末尾に <b>?free</b> を付けると、合言葉なしで進めます。</p>
+<div class="note" style="background:#e8f4ff;border:1px solid #7bb3e0;border-radius:8px;padding:10px 14px;margin:10px 0"><b>パスワードだけの授業(ミッション1のみ)のとき</b><br>生徒用ページのURLの末尾に <b>?pw</b> を付けて配ります(例: https://aibaict2edu-beep.github.io/cyber/?pw)。検査はパスワードの3問(判断2問・行動1問)だけになり、本部にはミッション1だけが出ます。<b>?pw</b> を付けないふだんのURLは、これまでと同じ3テーマの検査です。集計では、ミニ検査の記録はパスワードの列だけに入り、合計は判断が2点・行動が3点満点で表示されます。</div>
 <div class="note" style="background:#fff7e0;border:1px solid #e3c26b;border-radius:8px;padding:10px 14px;margin:10px 0">
 <b>うっかり見せないための仕組み</b>
 <ul style="margin:6px 0 0;padding-left:1.3em">
@@ -78,25 +79,30 @@ const cnt=(o,v)=>{if(!(o.p||[]).length||!o.pd)return '';let n=0;(o.p||[]).forEac
 const planDone=o=>{if(!(o.p||[]).length||!o.pd||!Object.keys(o.pd).length)return '';return cnt(o,2)+' / '+cnt(o,1)+' / '+cnt(o,0)};
 const J=(o,k)=>o.t[k]?sum(o.t[k].j):'';
 const B=(o,k)=>o.t[k]?sum(o.t[k].b):'';
+// ミニ検査(パスワードだけ。判断2問・行動1問)の記録は、パスワード以外の話題を空欄にする
+const jt=(o,k,t)=>!o.t[k]||(o.t[k].mini&&t>0)?'':o.t[k].j[2*t]+o.t[k].j[2*t+1];
+const bt=(o,k,t)=>!o.t[k]||(o.t[k].mini&&t>0)?'':o.t[k].b[t];
+const mk=(o,k,v,m)=>v===''?'':(o.t[k]&&o.t[k].mini?v+'/'+(m==='j'?2:3):v);
 const lastK=o=>[...KS].reverse().find(k=>o.t[k]);
 const delta=(o,f)=>{const l=lastK(o);if(!o.t.pre||!l||l==='pre')return '';return f(o,l)-f(o,'pre')};
 const dJ=o=>delta(o,J),dB=o=>delta(o,B);
 const cls=d=>d===''?'':d>0?'up':d<0?'down':'';
 const sgn=d=>d===''?'':d>0?'+'+d:d;
 function avg(a){a=a.filter(x=>x!=='');return a.length?(sum(a)/a.length).toFixed(2):'-'}
+const mAll=k=>{const r=rows.filter(o=>o.t[k]);return r.length>0&&r.every(o=>o.t[k].mini)};
 function render(){
  const out=document.getElementById('out');
  if(!rows.length){out.innerHTML='';return}
  let h=`<h2>クラス全体(${rows.length}人)の平均</h2><div class="scroll"><table><tr><th></th>`+KS.map(k=>`<th>判断力 ${KL[k]}<br>(各0〜2)</th>`).join('')+KS.map(k=>`<th>行動(${BL[k]})<br>(各0〜3)</th>`).join('')+`</tr>`;
  TOPICS.forEach((n,t)=>{
-  h+=`<tr><td>${n}</td>`+KS.map(k=>`<td>${avg(rows.map(o=>o.t[k]?o.t[k].j[2*t]+o.t[k].j[2*t+1]:''))}</td>`).join('')+KS.map(k=>`<td>${avg(rows.map(o=>o.t[k]?o.t[k].b[t]:''))}</td>`).join('')+`</tr>`;
+  h+=`<tr><td>${n}</td>`+KS.map(k=>`<td>${avg(rows.map(o=>jt(o,k,t)))}</td>`).join('')+KS.map(k=>`<td>${avg(rows.map(o=>bt(o,k,t)))}</td>`).join('')+`</tr>`;
  });
- h+=`<tr><td><b>合計</b></td>`+KS.map(k=>`<td><b>${avg(rows.map(o=>J(o,k)))}</b>/6</td>`).join('')+KS.map(k=>`<td><b>${avg(rows.map(o=>B(o,k)))}</b>/9</td>`).join('')+`</tr></table></div>`;
+ h+=`<tr><td><b>合計</b></td>`+KS.map(k=>`<td><b>${avg(rows.map(o=>J(o,k)))}</b>/${mAll(k)?2:6}</td>`).join('')+KS.map(k=>`<td><b>${avg(rows.map(o=>B(o,k)))}</b>/${mAll(k)?3:9}</td>`).join('')+`</tr></table></div>`;
  h+=`<h2>個人別</h2><div class="scroll"><table><tr><th>クラス</th><th>番</th>`+KS.map(k=>`<th>判断 ${KL[k]}<br>/6</th>`).join('')+`<th>判断<br>変化</th>`+KS.map(k=>`<th>行動(${BL[k]})<br>/9</th>`).join('')+`<th>行動<br>変化</th><th>PW 初回→最終<br>(0〜4)</th><th>試行</th><th>守りの最初の選択</th><th>計画<br>(選んだ数)</th><th>実行<br>やった/少し/なし</th><th>ほかにやってみること</th></tr>`;
  const DN={len:'長くする',uniq:'別にする',mfa:'多要素認証'};
  rows.forEach(o=>{
   const dj=dJ(o),db=dB(o),m=o.m;
-  h+=`<tr><td>${esc(o.c)}</td><td>${esc(o.n)}</td>`+KS.map(k=>`<td>${J(o,k)}</td>`).join('')+`<td class="${cls(dj)}">${sgn(dj)}</td>`+KS.map(k=>`<td>${B(o,k)}</td>`).join('')+`<td class="${cls(db)}">${sgn(db)}</td>`+
+  h+=`<tr><td>${esc(o.c)}</td><td>${esc(o.n)}</td>`+KS.map(k=>`<td>${mk(o,k,J(o,k),'j')}</td>`).join('')+`<td class="${cls(dj)}">${sgn(dj)}</td>`+KS.map(k=>`<td>${mk(o,k,B(o,k),'b')}</td>`).join('')+`<td class="${cls(db)}">${sgn(db)}</td>`+
   `<td>${m?esc(m.l1)+' → '+esc(m.l2):''}</td><td>${m?esc(m.n):''}</td><td>${m?esc(DN[m.d1]||m.d1||''):''}</td><td>${(o.p||[]).length||''}</td><td>${planDone(o)}</td><td class="l">${esc(o.r)}</td></tr>`;
  });
  h+=`</table></div><p class="note">行動の読み方: <b>現状</b>=事前(ふだん)、<b>意図</b>=昇格試験(これから)、<b>実際</b>=追跡調査(この1か月)。事前と事後の差は「行動の意図の変化」、事前と追跡の差は「実際の行動の変化」です。意図は高めに出やすいので、実際の行動は追跡調査で見てください。「実行」は、昇格試験で選んだ計画を、追跡調査のときに本人が答えた結果です(「実行」の列が空のときは、まだ追跡調査を受けていません)。</p>`;
@@ -111,8 +117,8 @@ function csv(){
  const L=[head];
  rows.forEach(o=>{
   const r=[o.c,o.n],m=o.m||{};
-  KS.forEach(k=>{TOPICS.forEach((n,t)=>r.push(o.t[k]?o.t[k].j[2*t]+o.t[k].j[2*t+1]:''));r.push(J(o,k))});
-  KS.forEach(k=>{TOPICS.forEach((n,t)=>r.push(o.t[k]?o.t[k].b[t]:''));r.push(B(o,k))});
+  KS.forEach(k=>{TOPICS.forEach((n,t)=>r.push(jt(o,k,t)));r.push(J(o,k))});
+  KS.forEach(k=>{TOPICS.forEach((n,t)=>r.push(bt(o,k,t)));r.push(B(o,k))});
   r.push(dJ(o),dB(o),m.l1==null?'':m.l1,m.l2==null?'':m.l2,m.n==null?'':m.n,m.d1||'',m.d2||'',(o.p||[]).length,(o.p||[]).map(i=>PLAN[i]).join(' / '),cnt(o,2),cnt(o,1),cnt(o,0),o.r||'');
   L.push(r);
  });
