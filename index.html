@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>サイバー捜査局｜セキュリティ体験</title>
+<style>
+:root{--bg:#070d12;--panel:#0e1a22;--panel2:#13242e;--line:#1f4a3a;--g:#39ff88;--c:#47d7ff;--a:#ffb84d;--r:#ff5470;--t:#d8f5e6;--mut:#7fa592}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--bg);color:var(--t);font-family:"Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",Meiryo,system-ui,sans-serif;font-size:17px;line-height:1.7}
+body{min-height:100vh;background-image:repeating-linear-gradient(0deg,rgba(57,255,136,.03) 0 1px,transparent 1px 3px)}
+#app{max-width:780px;margin:0 auto;padding:16px 16px 56px}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.mut{color:var(--mut)}
+h1,h2,h3{margin:.25em 0 .4em;line-height:1.35}
+h1{font-size:1.7rem;color:var(--g);letter-spacing:.04em}
+h2{font-size:1.2rem;color:var(--c)}
+p{margin:.5em 0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+.tag{display:inline-block;font:700 .78rem ui-monospace,Menlo,Consolas,monospace;color:var(--bg);background:var(--g);padding:2px 8px;border-radius:4px;letter-spacing:.06em}
+.tag.c{background:var(--c)}.tag.a{background:var(--a)}.tag.r{background:var(--r)}
+.btn{display:block;width:100%;min-height:56px;padding:12px 16px;margin:10px 0;font:inherit;font-weight:700;color:var(--bg);background:var(--g);border:0;border-radius:10px;cursor:pointer;text-align:center}
+.btn:active{transform:scale(.99)}
+.btn.sub{background:transparent;color:var(--g);border:1.5px solid var(--g)}
+.btn.warn{background:var(--r);color:#fff}
+.btn.small{min-height:44px;width:auto;display:inline-block;padding:8px 14px;font-size:.9rem}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.opt{display:block;width:100%;min-height:56px;padding:12px 14px;margin:10px 0;font:inherit;color:var(--t);background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;text-align:left;cursor:pointer}
+.opt.ok{border-color:var(--g);background:#12361f}
+.opt.ng{border-color:var(--r);background:#3a1620;opacity:.8}
+.chip{display:inline-block;min-height:48px;padding:8px 16px;margin:4px 6px 4px 0;border:1.5px solid var(--line);border-radius:24px;background:var(--panel2);color:var(--t);font:inherit;cursor:pointer}
+.chip.sel{border-color:var(--g);background:#143324;color:var(--g)}
+.tog{display:flex;gap:12px;align-items:center;width:100%;min-height:64px;padding:10px 14px;margin:10px 0;font:inherit;color:var(--t);background:var(--panel2);border:1.5px solid var(--line);border-radius:10px;text-align:left;cursor:pointer}
+.tog .sw{flex:none;width:46px;height:26px;border-radius:13px;background:#26343c;position:relative}
+.tog .sw::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#8aa;transition:left .15s}
+.tog.on{border-color:var(--g);background:#12361f}
+.tog.on .sw{background:var(--g)}
+.tog.on .sw::after{left:23px;background:var(--bg)}
+input[type=text],input[type=number],textarea{width:100%;min-height:52px;padding:10px 12px;font:inherit;color:var(--t);background:#06100d;border:1.5px solid var(--line);border-radius:10px}
+input:focus,textarea:focus{outline:2px solid var(--c);outline-offset:1px}
+input[type=range]{width:100%;height:44px;accent-color:var(--g)}
+label{display:block;margin:10px 0 4px;color:var(--mut);font-size:.92rem}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bar{height:8px;background:#0a1a14;border-radius:4px;overflow:hidden;margin:8px 0}
+.bar i{display:block;height:100%;background:var(--g);width:0}
+.big{font:700 2rem ui-monospace,Menlo,Consolas,monospace;line-height:1.3}
+.cand{color:var(--mut);min-height:1.7em;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.okmsg{color:var(--g);font-weight:700}
+.ngmsg{color:var(--r);font-weight:700}
+.card{display:block;width:100%;text-align:left;font:inherit;color:var(--t);background:var(--panel);border:1.5px solid var(--g);border-radius:12px;padding:14px 16px;margin:12px 0;cursor:pointer}
+.card[disabled]{border-color:var(--line);opacity:.5;cursor:not-allowed}
+.card .n{font:700 .8rem ui-monospace,Menlo,Consolas,monospace;color:var(--g)}
+.card.done{background:#12361f}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--mut);font-weight:600}
+ul{padding-left:1.2em}
+li{margin:.4em 0}
+.back{background:none;border:0;color:var(--mut);font:inherit;padding:8px 0;cursor:pointer}
+.up{color:var(--g)}
+@media (max-width:480px){html,body{font-size:16px}h1{font-size:1.45rem}.big{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(()=>{
+'use strict';
+const app=document.getElementById('app');
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const TOPICS=['パスワード','フィッシング','公衆Wi-Fi'];
+const REQUIRED=['m1'];            // 完成版では ['m1','m2','m3'] にする
+const RATE=1e10;                  // 1秒に100億回(データが盗まれた場合の目安)
+const LV=[{n:'即破られる',c:'#ff5470'},{n:'1日もたない',c:'#ff8a4d'},{n:'1年もたない',c:'#ffb84d'},{n:'100年もたない',c:'#9be15d'},{n:'100年以上もつ',c:'#39ff88'}];
+
+/* ===================== 検査の問題 ===================== */
+// 行動調査(3種共通): 選択肢の並びが安全度0〜3の順。表示時にシャッフルする
+const BEH=[
+ {t:0,q:'ふだんのパスワードの使い方で、いちばん近いものは?',o:[
+  '短くて覚えやすいものを、いろいろなサービスで使い回している',
+  'サービスごとに少しだけ変えているが、似たものが多い',
+  '長めのものを作っているが、一部は使い回している',
+  'サービスごとに別の長いパスワードにしている(管理アプリも使う)']},
+ {t:1,q:'「アカウントが停止されます」というメールやSMSが届いたら、どうする?',o:[
+  'あわててリンクを開いて、内容を確認する',
+  '文面を読んで、本物っぽければリンクを開く',
+  '送信元を見て、あやしくなければリンクを開く',
+  'リンクは開かず、公式アプリや自分で検索した公式サイトで確認する']},
+ {t:2,q:'カフェの無料Wi-Fiを使うとき、いちばん近いものは?',o:[
+  '名前もよく見ず、つながったWi-Fiでふつうに使う',
+  '電波がいちばん強いWi-Fiにつないで、ふつうに使う',
+  '店で教えてもらった名前のWi-Fiにつなぎ、鍵マーク(https)を確認して使う',
+  'ログインや買い物などの大事な操作は、モバイル回線に切り替えるか、やらない']}
+];
+// 判断力(事前=A / 事後=B / 追跡=C)。各セットは話題ごとに2問(0,0,1,1,2,2の順)
+const JUD={
+pre:[
+ {t:0,q:'次のうち、いちばん破られにくいパスワードは?',o:['sakura2008','P@ssw0rd','tomato-river-lamp-cloud','Tanaka1234'],a:2,e:'単語を4つ以上つないだ長いものは強い。「P@ssw0rd」のような文字の置きかえは、攻撃者もすでに知っている。'},
+ {t:0,q:'同じパスワードをいくつものサービスで使い回すと、何が危険?',o:['1つのサービスから漏れると、ほかのサービスにも不正ログインされる','パスワードが長くなりすぎる','サービスの動きが遅くなる','覚えやすくなるので、むしろ安全になる'],a:0,e:'漏れたパスワードは、ほかのサービスでも試される。サービスごとに別にするのが基本。'},
+ {t:1,q:'次のURLのうち、本物の「ABC銀行」(abcbank.co.jp)である可能性がもっとも高いのは?',o:['https://abcbank.co.jp.login-check.example.com/','https://abcbank-secure.example.net/','https://www.abcbank.co.jp/login','https://abcbank.co.jp-login.example.org/'],a:2,e:'URLは右側の本体部分(ドメイン)で決まる。ほかの3つは、abcbank.co.jpという文字を含むだけの別のサイト。'},
+ {t:1,q:'「24時間以内に手続きしないと口座を凍結します」というメールが届いた。正しい対応は?',o:['急いでメールのリンクから手続きする','メールに返信して、本物かどうか聞く','メールのリンクは使わず、公式アプリや公式サイトから確認する','友だちに転送して、どう思うか聞く'],a:2,e:'急がせるのはフィッシングの典型。メールのリンクは使わず、自分で公式の入口から確認する。'},
+ {t:2,q:'暗号化されていない(http)サイトで入力した内容は、同じWi-Fiにいる悪意のある人に…',o:['読み取られるおそれがある','絶対に読み取られない','Wi-Fiが遅いときだけ読み取られる','ブラウザの履歴にだけ残る'],a:0,e:'暗号化されていない通信は、途中で内容を盗み見される(盗聴)おそれがある。'},
+ {t:2,q:'HTTPS(鍵マーク)の役割として正しいのは?',o:['通信の内容を暗号化して、途中で読まれにくくする','そのサイトが100%安全だと保証する','ウイルスを自動で消す','通信を速くする'],a:0,e:'HTTPSは通信を守る仕組み。偽サイトにも鍵マークは付けられるので、サイトの安全を保証するものではない。'}
+],
+post:[
+ {t:0,q:'次のうち、いちばん破られにくいパスワードは?',o:['tennis2010','Abc12345!','bridge-pencil-orange-snow','Suzuki_Ichiro'],a:2,e:'長さがあり、ありふれていない単語をつないだものが強い。「Abc12345!」は並びが単純で、よくあるパターン。'},
+ {t:0,q:'パスワードに加えてスマホの確認コードなどを使う「多要素認証」の効果は?',o:['パスワードが漏れても、もう一つの確認がないとログインできない','パスワードを短くしても安全になる','ウイルスに感染しなくなる','通信が速くなる'],a:0,e:'パスワードだけに頼らず、別の確認を重ねて守る。'},
+ {t:1,q:'心当たりのない「宅配便の不在通知」SMSが届いた。どうする?',o:['URLを開いて、内容だけ確認する','記載の電話番号に折り返す','住所や名前を入力して再配達を頼む','URLは開かず、公式アプリで配送状況を確認する'],a:3,e:'SMSのURLや電話番号は使わず、自分で公式の入口から確認する。'},
+ {t:1,q:'フィッシングを見分けるために、いちばん信頼できる手がかりは?',o:['URLのドメイン(本体部分)を確認する','ロゴが本物そっくりか','日本語が自然か','差出人の表示名が有名な会社名か'],a:0,e:'ロゴ・表示名・文章は簡単にまねできる。URLのドメインが本物と同じかどうかが、いちばん確かな手がかり。'},
+ {t:2,q:'パスワード不要の無料Wi-Fiで、通販サイトにログインしたい。いちばん適切なのは?',o:['そのままログインする','店名っぽいWi-Fi名なので安心だと考える','モバイル回線に切り替えるか、ログインしない','他の人に代わりに入力してもらう'],a:2,e:'鍵のない公衆Wi-Fiでは、大事な操作を避けるか、別の回線を使う。'},
+ {t:2,q:'無料Wi-Fiの名前が「Cafe_FREE」と「Cafe-FREE-2」の2つある。どうする?',o:['電波が強いほうにつなぐ','新しそうなほうにつなぐ','両方につなぐ','店の人に、正しい名前を確認する'],a:3,e:'店になりすました偽のWi-Fiもある。名前は店の人に確認する。'}
+],
+dly:[
+ {t:0,q:'次のうち、いちばん破られにくいパスワードは?',o:['kenta0505','Pa$$word1','lemon-garden-train-ocean','Honda_Kenta'],a:2,e:'長い単語の組み合わせが強い。「Pa$$word1」のような置きかえは、すでに知られている。'},
+ {t:0,q:'パスワードの管理方法として、より安全なのは?',o:['付せんに書いてパソコンにはる','パスワード管理アプリを使い、サービスごとに別の長いものにする','友だちと共有して、忘れても大丈夫にする','すべて誕生日にそろえる'],a:1,e:'管理アプリを使えば、長くて別々のパスワードを覚えなくてすむ。'},
+ {t:1,q:'SNSのDMで「当選しました」とURLが届いた。どうする?',o:['賞品がほしいので開く','友だちにも教えるために開く','個人情報を入れなければ開いてもいい','開かず、公式アカウントで当選連絡が本当にあったか確認する'],a:3,e:'開くだけで危険なサイトもある。公式の入口から確認する。'},
+ {t:1,q:'偽サイトにIDとパスワードを入力してしまった。まずやることは?',o:['何もせず、様子を見る','ブラウザを閉じれば消えるので、閉じるだけにする','そのIDのパスワードをすぐ変更し、保護者や先生にも伝える','同じパスワードのままにしておく'],a:2,e:'入力した情報は相手に渡っている。すぐ変更し、同じパスワードを使っている他のサービスも変更する。'},
+ {t:2,q:'ブラウザに「保護されていない通信」と表示された。ここで住所やパスワードを入力すると?',o:['途中で盗み見されるおそれがある','表示は気にしなくてよい','入力するだけなら問題ない','送信ボタンを押す前なら読まれない'],a:0,e:'暗号化されていない通信では、送った内容を途中で読まれるおそれがある。'},
+ {t:2,q:'公衆Wi-Fiを使うとき、安全性を高める行動はどれ?',o:['共有設定をすべてオンにする','知らない人からの共有を受け取る','大事な操作はモバイル回線で行い、OSやアプリを最新にしておく','自動接続をすべてオンにする'],a:2,e:'大事な操作は別の回線で行い、端末も最新にしておく。'}
+]};
+const KT={
+ pre:{tag:'適性検査',h:'捜査官適性検査',p:'任務の前に、いまの君の力を調べる。<br>ここでは正解・不正解は出ない。<b>ふだんの自分に近いもの</b>、<b>正しいと思うもの</b>を選ぼう。'},
+ post:{tag:'昇格試験',h:'昇格試験',p:'任務おつかれさま。最後に昇格試験だ。<br>最初の検査とは<b>別の問題</b>。力を試そう。'},
+ dly:{tag:'追跡調査',h:'追跡調査',p:'あの任務から時間がたった。<br>どれだけ身についているか、調べさせてほしい。'}
+};
+const RANKS=['見習い捜査官','捜査官','ベテラン捜査官','主任捜査官'];
+
+/* ===================== パスワード強度の推定 ===================== */
+const COMMON=['123456','12345678','1234','0000','password','qwerty','abc123','111111','iloveyou','admin','letmein','welcome','monkey','dragon','login','master','sunshine','princess','football','baseball','1q2w3e4r','000000','123123','654321','pass','passw0rd','p@ssw0rd','p@ssword','password1','qwerty123','12345','123456789','1234567890','aaaaaa','asdfgh','zxcvbn'];
+const WORDS=['sakura','taro','hanako','tokyo','osaka','soccer','tennis','pikachu','naruto','ichiro','kenta','yuki','haruto','mei','love','cat','dog','neko','inu','school','gakkou','tomato','apple','banana','lemon','suzuki','tanaka','sato','honda','yamada','takahashi','watanabe','ito','nakamura','music','game','summer','winter','shadow','hello','user','test','guest','king','star','sun','moon'];
+const deleet=s=>s.replace(/[@4]/g,'a').replace(/3/g,'e').replace(/[1!|]/g,'i').replace(/0/g,'o').replace(/[$5]/g,'s').replace(/7/g,'t');
+const stripEnds=s=>s.replace(/^[^a-z]+|[^a-z]+$/g,'');
+function est(pw){
+ const lower=pw.toLowerCase(),c=[];
+ let ci=COMMON.indexOf(lower); if(ci<0)ci=COMMON.indexOf(deleet(lower));
+ if(ci>=0)c.push([ci+1,'common']);
+ const core=stripEnds(lower),core2=stripEnds(deleet(lower));
+ let wi=WORDS.indexOf(core); if(wi<0)wi=WORDS.indexOf(core2);
+ if(wi>=0)c.push([(wi+1)*2e6,'dict']);
+ for(const w of WORDS){ if(core.length>w.length&&core.startsWith(w)&&WORDS.includes(core.slice(w.length))){c.push([WORDS.length*WORDS.length*2e6,'dict']);break} }
+ const toks=pw.split(/[-_ .]+/);
+ if(toks.length>=3&&toks.every(t=>/^[a-z]{3,9}$/i.test(t)))c.push([Math.pow(7776,toks.length)/2,'words']);
+ if(/^(.)\1*$/.test(pw))c.push([pw.length*100,'pattern']);
+ if(pw.length>=4){let up=true,dn=true;for(let i=1;i<pw.length;i++){const d=pw.charCodeAt(i)-pw.charCodeAt(i-1);if(d!==1)up=false;if(d!==-1)dn=false}if(up||dn)c.push([1e3,'pattern'])}
+ let pool=0;if(/[0-9]/.test(pw))pool+=10;if(/[a-z]/.test(pw))pool+=26;if(/[A-Z]/.test(pw))pool+=26;if(/[^0-9a-zA-Z]/.test(pw))pool+=33;
+ c.push([Math.pow(pool||1,pw.length)/2,'brute']);
+ c.sort((a,b)=>a[0]-b[0]);
+ const sec=c[0][0]/RATE;
+ return {sec,kind:c[0][1],level:level(sec)};
+}
+function level(s){return s<1?0:s<86400?1:s<3.15e7?2:s<3.15e9?3:4}
+function fmt(s){
+ if(s<1)return '1秒未満';
+ if(s<60)return Math.round(s)+'秒';
+ if(s<3600)return Math.round(s/60)+'分';
+ if(s<86400)return Math.round(s/3600)+'時間';
+ if(s<3.15e7)return Math.round(s/86400)+'日';
+ const y=s/3.15e7;
+ if(y<1e4)return '約'+Math.round(y)+'年';
+ if(y<1e8)return '約'+Math.round(y/1e4)+'万年';
+ if(y<1.38e10)return '約'+Math.round(y/1e8)+'億年';
+ return '宇宙の年齢より長い';
+}
+
+/* ===================== 記録 ===================== */
+let rec=null,T=null,M=null,resetArmed=false;
+const KEY=(c,n)=>'sci1_'+c+'-'+n;
+function loadRec(c,n){let r=null;try{r=JSON.parse(localStorage.getItem(KEY(c,n)))}catch(e){}return r||{cls:c,no:n,tests:{},m1:null,done:{},r:''}}
+function save(){try{localStorage.setItem(KEY(rec.cls,rec.no),JSON.stringify(rec));localStorage.setItem('sci1_last',rec.cls+','+rec.no)}catch(e){}}
+function b64enc(s){const by=new TextEncoder().encode(s);let b='';by.forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function chk(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36).slice(-4).padStart(4,'0')}
+function makeCode(){
+ const o={v:1,c:rec.cls,n:rec.no,t:{},m:rec.m1||null,r:rec.r||''};
+ for(const k of ['pre','post','dly'])if(rec.tests[k])o.t[k]=rec.tests[k];
+ const p=b64enc(JSON.stringify(o));
+ return 'SCI1-'+p+'-'+chk(p);
+}
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const topicJ=(t,k)=>t.j[2*k]+t.j[2*k+1];
+const rankOf=t=>RANKS[Math.min(3,Math.floor(sum(t.j)/1.7))];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const view=h=>{app.innerHTML=h;window.scrollTo(0,0)};
+const ACT={};
+app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.disabled)return;const f=ACT[b.dataset.a];if(f)f(b.dataset,b)});
+
+/* ===================== 画面: タイトル ===================== */
+function title(){
+ let last=['',''];try{last=(localStorage.getItem('sci1_last')||',').split(',')}catch(e){}
+ view(`
+ <div class="panel" style="text-align:center">
+  <span class="tag">TOP SECRET</span>
+  <h1 class="mono">サイバー捜査局</h1>
+  <p>今日から君は、この局の新人捜査官。<br>「破られる側」を体験して、「守る方法」を身につけよう。</p>
+ </div>
+ <div class="panel">
+  <h2>捜査官登録</h2>
+  <div class="row2">
+   <div><label for="cls">クラス(組)</label><input id="cls" type="number" inputmode="numeric" min="1" max="99" value="${esc(last[0])}"></div>
+   <div><label for="no">出席番号</label><input id="no" type="number" inputmode="numeric" min="1" max="99" value="${esc(last[1])}"></div>
+  </div>
+  <p id="err" class="ngmsg"></p>
+  <button class="btn" data-a="start">任務を開始する</button>
+  <p class="mut" style="font-size:.9rem">記録はこの端末に保存される。共有の端末では、自分のクラスと番号を正しく入れよう。<br>このサイトは学習用の疑似体験で、実在のサービスへの攻撃はできない。身につけた知識は「守る」ために使おう。</p>
+ </div>`);
+}
+ACT.start=()=>{
+ const c=parseInt($('#cls').value,10),n=parseInt($('#no').value,10);
+ if(!(c>=1&&c<=99&&n>=1&&n<=99)){$('#err').textContent='クラスと出席番号を、1〜99の数字で入れてね';return}
+ rec=loadRec(c,n);save();
+ rec.tests.pre?hub():testIntro('pre');
+};
+
+/* ===================== 画面: 検査 ===================== */
+function testIntro(kind){
+ const k=KT[kind];
+ view(`<span class="tag c">${k.tag}</span><h1>${k.h}</h1>
+ <div class="panel"><p>${k.p}</p><p class="mut">全${BEH.length+JUD[kind].length}問。1問ずつ、タップして答える。</p></div>
+ <button class="btn" data-a="testgo" data-k="${kind}">検査を始める</button>
+ ${rec.tests.pre?'<button class="btn sub" data-a="hub">本部にもどる</button>':''}`);
+}
+ACT.testgo=d=>{
+ const kind=d.k;
+ T={kind,i:0,b:[0,0,0],j:[],seq:BEH.map(x=>({...x,type:'b'})).concat(JUD[kind].map(x=>({...x,type:'j'})))};
+ question();
+};
+function question(){
+ const it=T.seq[T.i],order=shuffle([0,1,2,3]);
+ view(`<div class="mono mut">${KT[T.kind].tag} ${T.i+1}/${T.seq.length}</div>
+ <div class="bar"><i style="width:${T.i/T.seq.length*100}%"></i></div>
+ <span class="tag ${it.type==='b'?'c':'a'}">${it.type==='b'?'ふだんの行動':'判断力'}・${TOPICS[it.t]}</span>
+ <h2>${esc(it.q)}</h2>`+order.map(k=>`<button class="opt" data-a="ans" data-k="${k}">${esc(it.o[k])}</button>`).join(''));
+}
+ACT.ans=d=>{
+ const it=T.seq[T.i],k=+d.k;
+ if(it.type==='b')T.b[it.t]=k;else T.j.push(k===it.a?1:0);
+ T.i++;
+ if(T.i<T.seq.length)question();else{
+  rec.tests[T.kind]={b:T.b,j:T.j,d:new Date().toISOString().slice(0,10)};save();
+  if(T.kind==='pre')view(`<span class="tag">登録完了</span><h1>配属が決まった</h1><div class="panel"><p>適性検査、おつかれさま。<br>それでは最初の任務に向かおう。</p></div><button class="btn" data-a="hub">本部へ</button>`);
+  else result();
+ }
+};
+
+/* ===================== 画面: 本部 ===================== */
+const MS=[
+ {id:'m1',n:'01',t:'パスワードを破れ',d:'弱いパスワードが破られる瞬間を見て、守り方を探る',ok:true},
+ {id:'m2',n:'02',t:'偽メールを見抜け',d:'本物と偽物を見分ける(制作中)',ok:false},
+ {id:'m3',n:'03',t:'カフェのWi-Fiで盗み見',d:'丸見えの通信と、暗号化の力(制作中)',ok:false}];
+function hub(){
+ resetArmed=false;
+ const dm=rec.done,ready=REQUIRED.every(k=>dm[k]),tn=rec.tests;
+ const last=tn.dly||tn.post||tn.pre;
+ view(`<div class="row"><span class="tag">本部</span><span class="mono mut">${rec.cls}組 ${rec.no}番</span></div>
+ <h1>ミッション一覧</h1>
+ <p class="mut">階級: <b style="color:var(--g)">${tn.post||tn.dly?rankOf(last):'見習い捜査官'}</b></p>`+
+ MS.map(m=>`<button class="card ${dm[m.id]?'done':''}" ${m.ok?`data-a="mission" data-id="${m.id}"`:'disabled'}>
+   <span class="n">MISSION ${m.n} ${dm[m.id]?'／ CLEAR':''}</span><br><b style="font-size:1.1rem">${m.t}</b><br><span class="mut">${m.d}</span></button>`).join('')+
+ `<div class="panel"><h2>昇格試験</h2>
+  <p class="mut">${ready?'任務は完了した。昇格試験に進める。':'任務をクリアすると、昇格試験に進める。'}</p>
+  <button class="btn" data-a="testintro" data-k="post" ${ready?'':'disabled'}>${tn.post?'昇格試験をもう一度受ける':'昇格試験を受ける'}</button>
+  ${tn.post?'<button class="btn sub" data-a="result">結果と記録コードを見る</button>':''}
+ </div>
+ ${tn.post?`<div class="panel"><h2>追跡調査</h2><p class="mut">1か月ほどたったら、受けてみよう。力が残っているか調べる。</p><button class="btn sub" data-a="testintro" data-k="dly">追跡調査を受ける</button></div>`:''}
+ <div style="margin-top:24px"><button class="back" data-a="logout">← 登録画面にもどる</button> <button class="back" data-a="reset" id="rs">この記録を消す</button></div>`);
+}
+ACT.hub=hub;
+ACT.logout=()=>{rec=null;title()};
+ACT.testintro=d=>testIntro(d.k);
+ACT.reset=(d,b)=>{if(!resetArmed){resetArmed=true;b.textContent='本当に消す(もう一度タップ)';b.style.color='var(--r)';return}try{localStorage.removeItem(KEY(rec.cls,rec.no))}catch(e){}rec=null;title()};
+
+/* ===================== 画面: 結果 ===================== */
+const bars=(n,m)=>'■'.repeat(n)+'□'.repeat(m-n);
+function result(){
+ const kinds=['pre','post','dly'].filter(k=>rec.tests[k]),KL={pre:'事前',post:'事後',dly:'追跡'};
+ const first=rec.tests[kinds[0]],lastK=kinds[kinds.length-1],last=rec.tests[lastK];
+ const head=kinds.map(k=>`<th>${KL[k]}</th>`).join('');
+ const rowJ=TOPICS.map((n,t)=>`<tr><td>${n}</td>${kinds.map(k=>`<td class="mono">${bars(topicJ(rec.tests[k],t),2)}</td>`).join('')}</tr>`).join('');
+ const rowB=TOPICS.map((n,t)=>`<tr><td>${n}</td>${kinds.map(k=>`<td class="mono">${bars(rec.tests[k].b[t],3)}</td>`).join('')}</tr>`).join('');
+ let change='';
+ if(kinds.length>1){
+  change=`<div class="panel"><h2>ふだんの行動の変化</h2>`+TOPICS.map((n,t)=>{
+   const a=first.b[t],b=last.b[t];
+   return `<p><b>${n}</b><br><span class="mut">${KL[kinds[0]]}:</span> ${esc(BEH[t].o[a])}<br><span class="${b>a?'up':''}">${KL[lastK]}: ${esc(BEH[t].o[b])}${b>a?' ▲':''}</span></p>`}).join('')+`</div>`;
+ }
+ const wrong=JUD[lastK].map((q,i)=>({q,i})).filter(x=>last.j[x.i]===0);
+ const review=wrong.length?`<div class="panel"><h2>まちがえた問題の解説</h2>`+wrong.map(x=>`<p><b>${esc(x.q.q)}</b><br><span class="up">答え: ${esc(x.q.o[x.q.a])}</span><br>${esc(x.q.e)}</p>`).join('')+`</div>`:`<div class="panel"><p class="okmsg">全問正解! すばらしい。</p></div>`;
+ view(`<span class="tag">結果</span><h1>${KL[lastK]}の結果</h1>
+ <div class="panel" style="text-align:center"><div class="mut">階級</div><div class="big" style="color:var(--g)">${rankOf(last)}</div>
+  <div class="mut">判断力 ${kinds.map(k=>sum(rec.tests[k].j)+'/6').join(' → ')}</div></div>
+ <div class="panel"><h2>判断力(できた数/2問)</h2><table><tr><th></th>${head}</tr>${rowJ}</table></div>
+ <div class="panel"><h2>ふだんの行動の安全度(最大3)</h2><table><tr><th></th>${head}</tr>${rowB}</table></div>
+ ${change}${review}
+ <div class="panel"><h2>今日から変えること</h2>
+  <p class="mut">1行で書いてみよう。</p>
+  <textarea id="refl" rows="3" maxlength="120" placeholder="例: パスワードを長い単語のつなぎにする">${esc(rec.r||'')}</textarea></div>
+ <div class="panel"><h2>記録コード</h2>
+  <p>下のコードをコピーして、Teamsのフォームに貼り付けて提出しよう。</p>
+  <textarea id="code" class="mono" rows="5" readonly></textarea>
+  <button class="btn" data-a="copy">コードをコピー</button><p id="copied" class="okmsg"></p></div>
+ <button class="btn sub" data-a="hub">本部にもどる</button>`);
+ $('#code').value=makeCode();
+}
+ACT.result=result;
+app.addEventListener('input',e=>{
+ if(e.target.id==='refl'){rec.r=e.target.value.slice(0,120);save();$('#code').value=makeCode()}
+ if(e.target.id==='len'){M.len=+e.target.value;expUpdate()}
+});
+ACT.copy=()=>{
+ const t=$('#code');t.select();
+ const ok=()=>{$('#copied').textContent='コピーした!'};
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t.value).then(ok,()=>{document.execCommand('copy');ok()});
+ else{document.execCommand('copy');ok()}
+};
+
+/* ===================== ミッション1 ===================== */
+const ACC=[{n:'社員A',pw:'1234'},{n:'社員B',pw:'sakura2008'},{n:'社員C',pw:'Taro@1999'},{n:'社員D',pw:'kT9#mPq2vL'},{n:'社員E',pw:'purple-tiger-moon-rice-lamp-pond'}];
+ACT.mission=d=>{
+ if(d.id==='m1'){M={step:'intro',tried:{},busy:false,qa:null,tries:0,l1:null,l2:null,d1:null,n2:0,tog:{len:0,uniq:0,mfa:0},pool:{d:1,l:1,u:0,s:0},len:8};m1()}
+};
+function m1(){({intro:m1intro,attack:m1attack,quiz:m1quiz,lab:m1lab,defend:m1defend,clear:m1clear})[M.step]()}
+ACT.next=d=>{M.step=d.s;m1()};
+const mhead=(s,t)=>`<button class="back" data-a="hub">← 本部へ</button><br><span class="tag">MISSION 01 / ${s}</span><h1>${t}</h1>`;
+
+function m1intro(){
+ view(`<button class="back" data-a="hub">← 本部へ</button><br><span class="tag">MISSION 01</span><h1>パスワードを破れ</h1>
+ <div class="panel"><h2>事件ファイル</h2>
+ <p>ある会社で、社員のアカウントが次々と乗っ取られている。<br>犯人は、盗んだパスワードのデータを、高性能なコンピュータで解析しているらしい。</p>
+ <p>まず君は<b>犯人の道具(疑似ツール)</b>を使って、パスワードが破られる瞬間を体験する。そのあと、守る側にまわろう。</p>
+ <p class="mut" style="font-size:.9rem">※学習用の疑似体験。実在のアカウントとは無関係。</p></div>
+ <button class="btn" data-a="next" data-s="attack">捜査開始</button>`);
+}
+function m1attack(){
+ view(mhead('STEP 1','攻撃を体験する')+
+ `<p>5人の社員のパスワードを、「解析開始」で順番に破ってみよう。</p>
+ <p class="mut" style="font-size:.9rem">想定: パスワードのデータが盗まれ、1秒に100億回試せるコンピュータで解析された場合。</p>`+
+ ACC.map((a,i)=>`<div class="panel"><div class="row"><b class="mono">${a.n}</b><span class="mono mut">${'●'.repeat(Math.min(a.pw.length,14))}${a.pw.length>14?'…':''}</span></div>
+  <div class="bar"><i id="b${i}"></i></div><div class="mono cand" id="c${i}">&nbsp;</div><div id="r${i}"></div>
+  <button class="btn sub" id="k${i}" data-a="crack" data-i="${i}">解析開始</button></div>`).join('')+
+ `<div id="nextWrap"></div>`);
+ for(const i in M.tried)finishCrack(+i,true);
+}
+const CH='abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&@';
+const randStr=n=>{let s='';for(let i=0;i<n;i++)s+=CH[Math.random()*CH.length|0];return s};
+function finishCrack(i,quiet){
+ const a=ACC[i],e=est(a.pw),fast=e.sec<1;
+ $('#b'+i).style.width=fast?'100%':'2%';
+ $('#c'+i).textContent=fast?a.pw:'…';
+ $('#r'+i).innerHTML=fast?`<p class="ngmsg">突破された! 所要時間: ${fmt(e.sec)}</p>`:`<p class="okmsg">破れなかった。<span class="mut">解析を続けると ${fmt(e.sec)} かかる見込み</span></p>`;
+ $('#k'+i).disabled=true;
+ if(Object.keys(M.tried).length===ACC.length)$('#nextWrap').innerHTML='<button class="btn" data-a="next" data-s="quiz">調査メモを書く</button>';
+}
+ACT.crack=d=>{
+ const i=+d.i;if(M.busy||M.tried[i])return;
+ M.busy=true;$('#k'+i).disabled=true;
+ const a=ACC[i],e=est(a.pw),fast=e.sec<1,dur=fast?1500:3200,t0=performance.now();
+ const iv=setInterval(()=>{
+  const c=document.getElementById('c'+i);
+  if(!c){clearInterval(iv);M.busy=false;return}
+  const p=Math.min(1,(performance.now()-t0)/dur);
+  c.textContent=randStr(Math.min(a.pw.length,22));
+  document.getElementById('b'+i).style.width=(fast?p*100:p*2)+'%';
+  if(p>=1){clearInterval(iv);M.tried[i]=true;M.busy=false;finishCrack(i)}
+ },50);
+};
+function m1quiz(){
+ view(mhead('STEP 1.5','調査メモ')+
+ `<div class="panel"><p><b>すぐに破られた社員A・B・Cのパスワードには、どんな共通点があった?</b></p></div>`+
+ shuffle([['短い、または、よくある単語・名前・数字が使われている',1],['数字が入っていない',0],['英語で書かれている',0],['記号が入っていない',0]]).map(o=>`<button class="opt" data-a="qans" data-ok="${o[1]}">${esc(o[0])}</button>`).join('')+
+ `<div id="qfb"></div>`);
+}
+ACT.qans=(d,b)=>{
+ const ok=d.ok==='1';
+ if(M.qa===null)M.qa=ok?1:0;
+ if(!ok){b.classList.add('ng');b.disabled=true;$('#qfb').innerHTML='<p class="ngmsg">ちがうよ。破られたものをもう一度よく見てみよう。</p>';return}
+ b.classList.add('ok');
+ document.querySelectorAll('.opt').forEach(x=>x.disabled=true);
+ $('#qfb').innerHTML='<div class="panel"><p class="okmsg">そのとおり!</p><p>数字や記号を混ぜても、「単語+数字」の形や、よくあるパスワードは辞書攻撃で一瞬で見つかる。一方、Eの<b>長い単語のつなぎ</b>は、とても時間がかかった。</p></div><button class="btn" data-a="next" data-s="lab">パスワード実験室へ</button>';
+};
+function expUpdate(){
+ const p=M.pool,pool=(p.d?10:0)+(p.l?26:0)+(p.u?26:0)+(p.s?33:0),el=$('#expRes');
+ $('#lenv').textContent=M.len;
+ if(!pool){el.innerHTML='<p class="mut">文字の種類を選んでね</p>';return}
+ const sec=Math.pow(pool,M.len)/2/RATE,lv=level(sec);
+ el.innerHTML=`<div class="big" style="color:${LV[lv].c}">${fmt(sec)}</div><div><b>${LV[lv].n}</b></div><p class="mut">長さを1文字ふやすと、時間は約${pool}倍になる</p>`;
+}
+function m1lab(){
+ const p=M.pool,ch=(k,l)=>`<button class="chip ${p[k]?'sel':''}" data-a="chip" data-k="${k}">${l}</button>`;
+ view(mhead('STEP 2','パスワード実験室')+
+ `<div class="panel"><h2>実験: 長さと文字の種類</h2>
+  <p class="mut">ランダムな文字を使ったとき、破るのにかかる時間を調べよう。</p>
+  <div>${ch('d','数字')}${ch('l','小文字')}${ch('u','大文字')}${ch('s','記号')}</div>
+  <label for="len">長さ: <b id="lenv">${M.len}</b> 文字</label>
+  <input id="len" type="range" min="4" max="20" value="${M.len}">
+  <div id="expRes" style="margin-top:8px"></div></div>
+ <div class="panel"><h2>チャレンジ</h2>
+  <p><b>解読に100年以上かかるパスワードを作れ!</b></p>
+  <p class="mut" style="font-size:.9rem">※本物のパスワードは入れないこと。入力した内容は、保存も送信もされない。</p>
+  <input id="pwin" type="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="ここに入力">
+  <button class="btn" data-a="analyze">解析する</button><div id="anaRes"></div></div>`);
+ expUpdate();
+}
+ACT.chip=(d,b)=>{M.pool[d.k]^=1;b.classList.toggle('sel');expUpdate()};
+ACT.analyze=()=>{
+ const pw=$('#pwin').value;if(!pw)return;
+ const e=est(pw);M.tries++;
+ if(M.l1===null)M.l1=e.level;
+ M.l2=Math.max(M.l2||0,e.level);
+ const why={common:'よくあるパスワードの一覧に入っていた。',dict:'単語に数字や記号を足しただけ。辞書攻撃の定番パターン。',words:'単語をつないだ形。単語の数が多いほど強くなる。',pattern:'同じ文字や単純な並びで、すぐ見つかる。',brute:'文字の種類と長さで決まる強さ(総当たり)。'}[e.kind];
+ const ok=e.level>=4;
+ $('#anaRes').innerHTML=`<div class="panel"><div class="mono mut">推定解読時間</div><div class="big" style="color:${LV[e.level].c}">${fmt(e.sec)}</div><div><b>${LV[e.level].n}</b></div><p>${why}</p>`+
+ (ok?'<p class="okmsg">合格! 100年以上もつパスワードを作れた。</p><button class="btn" data-a="next" data-s="defend">次へ</button>'
+  :`<p>もう一度、作り直してみよう。${M.tries>=2?'<br>ヒント: 記号を足すより「長さ」。単語をつなぐ手もある。':''}${M.tries>=4?'<br>例: 単語を6つ、「-」でつなぐ(単語-単語-単語-…)':''}</p>`)+`</div>`;
+};
+function m1defend(){
+ const tg=(k,t,d)=>`<button class="tog ${M.tog[k]?'on':''}" data-a="tog" data-k="${k}"><span class="sw"></span><span><b>${t}</b><br><span class="mut" style="font-size:.9rem">${d}</span></span></button>`;
+ view(mhead('STEP 3','守りを固める')+
+ `<div class="panel"><h2>新たな事件</h2>
+  <p>社員Fさんは、100年以上もつ強いパスワードを作った。ところが、<b>別のサービスでも同じパスワードを使っていた</b>。そのサービスが攻撃されて、パスワードが漏れてしまった。</p>
+  <p>犯人は、漏れたパスワードで、会社のアカウントにログインしようとしている。</p></div>
+ <p>対策をオンにして「攻撃を実行」で試そう。どれが効くだろう?</p>`+
+ tg('len','パスワードを、さらに長くする','今のパスワードを、もっと長い文字数に変える')+
+ tg('uniq','サービスごとに別のパスワードにする','会社のアカウント専用のパスワードにする')+
+ tg('mfa','多要素認証をオンにする','パスワードに加えて、スマホの確認コードを必要にする')+
+ `<button class="btn warn" data-a="attack2">攻撃を実行</button><div id="atkRes"></div>`);
+}
+ACT.tog=(d,b)=>{const k=d.k;if(M.d1===null)M.d1=k;M.tog[k]^=1;b.classList.toggle('on')};
+ACT.attack2=()=>{
+ M.n2++;
+ const t=M.tog,blocked=t.uniq||t.mfa,el=$('#atkRes');
+ el.innerHTML='<p class="mono mut">ログインを試行中…</p>';
+ setTimeout(()=>{
+  if(!document.getElementById('atkRes'))return;
+  let h;
+  if(!blocked)h=`<div class="panel"><p class="ngmsg">侵入された!</p><p>漏れたパスワードが、そのまま使えてしまった。${t.len?'<br>パスワードを長くしても、<b>すでに漏れたもの</b>は意味がない。':''}</p></div>`;
+  else h=`<div class="panel"><p class="okmsg">侵入を防いだ!</p><p>${t.uniq&&t.mfa?'別のパスワードなので、漏れたものは使えない。さらに多要素認証も重なっていて、二重に守れている。':t.uniq?'会社専用のパスワードなので、漏れたものは使えなかった。':'パスワードが合っていても、スマホの確認コードがないと入れなかった。'}</p>${t.uniq&&t.mfa?'':'<p class="mut">もう1つの対策も重ねると、さらに守りが固くなる。</p>'}</div><button class="btn" data-a="next" data-s="clear">報告書をまとめる</button>`;
+  el.innerHTML=h;
+ },900);
+};
+function m1clear(){
+ rec.m1={q:M.qa,l1:M.l1,l2:M.l2,n:M.tries,d1:M.d1,n2:M.n2,d2:['len','uniq','mfa'].filter(k=>M.tog[k]).join('+')};
+ rec.done.m1=true;save();
+ view(`<span class="tag">MISSION CLEAR</span><h1>ミッション01 クリア!</h1>
+ <div class="panel"><h2>捜査報告</h2><ul>
+  <li>短いパスワードや、よくある単語・数字の組み合わせは、一瞬で破られる。</li>
+  <li>強さを決めるのは、記号の混ぜ方より<b>長さ</b>。単語をつないだ長いパスワードは、覚えやすく強い。</li>
+  <li>強いパスワードでも、使い回すと、漏れた先から破られる。<b>サービスごとに別</b>にして、<b>多要素認証</b>を重ねよう。</li></ul></div>
+ <button class="btn" data-a="hub">本部にもどる</button>`);
+}
+
+title();
+})();
+</script>
+</body>
+</html>
