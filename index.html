@@ -175,7 +175,7 @@ let rec=null,T=null,M=null,resetArmed=false;
 const KEY=(c,n)=>'sci1_'+c+'-'+n;
 const normCls=s=>String(s==null?'':s).normalize('NFKC').trim().replace(/\s+/g,'').toUpperCase();
 function loadRec(c,n){let r=null;try{r=JSON.parse(localStorage.getItem(KEY(c,n)))}catch(e){}r=r||{cls:c,no:n,tests:{},m1:null,done:{},r:''};r.unlocked=r.unlocked||{};return r}
-function save(){try{localStorage.setItem(KEY(rec.cls,rec.no),JSON.stringify(rec));localStorage.setItem('sci1_last',rec.cls+'|'+rec.no)}catch(e){}}
+function save(){try{localStorage.setItem(KEY(rec.cls,rec.no),JSON.stringify(rec))}catch(e){}}
 function b64enc(s){const by=new TextEncoder().encode(s);let b='';by.forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function chk(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36).slice(-4).padStart(4,'0')}
 function makeCode(){
@@ -239,7 +239,7 @@ app.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b||b.d
 
 /* ===================== 画面: タイトル ===================== */
 function title(){
- let last=['',''];try{const v=localStorage.getItem('sci1_last')||'';let i=v.lastIndexOf('|');if(i<0)i=v.lastIndexOf(',');if(i>=0)last=[v.slice(0,i),v.slice(i+1)]}catch(e){}
+ const last=['',''];
  view(`
  <div class="panel" style="text-align:center">
   <span class="tag">TOP SECRET</span>
