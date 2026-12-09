@@ -76,24 +76,30 @@ const RATE=1e10;                  // 1秒に100億回(データが盗まれた�
 const LV=[{n:'即破られる',c:'#ff5470'},{n:'1日もたない',c:'#ff8a4d'},{n:'1年もたない',c:'#ffb84d'},{n:'100年もたない',c:'#9be15d'},{n:'100年以上もつ',c:'#39ff88'}];
 
 /* ===================== 検査の問題 ===================== */
-// 行動調査(3種共通): 選択肢の並びが安全度0〜3の順。表示時にシャッフルする
+// 行動調査: 選択肢は3種共通(言い切りの形)で、並びが安全度0〜3の順。表示時にシャッフルする。
+// 質問文は検査ごとに変える: 事前=ふだん(現状) / 事後=これから(意図) / 追跡=この1か月(実際)
 const BEH=[
- {t:0,q:'ふだんのパスワードの使い方で、いちばん近いものは?',o:[
-  '短くて覚えやすいものを、いろいろなサービスで使い回している',
-  'サービスごとに少しだけ変えているが、似たものが多い',
-  '長めのものを作っているが、一部は使い回している',
-  'サービスごとに別の長いパスワードにしている(管理アプリも使う)']},
- {t:1,q:'「アカウントが停止されます」というメールやSMSが届いたら、どうする?',o:[
+ {t:0,q:{pre:'パスワードは、ふだんどうしている?',post:'これから、パスワードをどうする?',dly:'この1か月、パスワードはどうしていた?'},o:[
+  '短くて覚えやすいものを、いろいろなサービスで使い回す',
+  'サービスごとに少しだけ変えるが、似たものが多い',
+  '長めのものにするが、一部は使い回す',
+  'サービスごとに別の長いものにする(管理アプリも使う)']},
+ {t:1,q:{pre:'あやしいメールやSMSが届いたら、ふだんどうする?',post:'これから、あやしいメールやSMSが届いたら、どうする?',dly:'この1か月、あやしいメールやSMSには、どうしていた?'},o:[
   'あわててリンクを開いて、内容を確認する',
   '文面を読んで、本物っぽければリンクを開く',
   '送信元を見て、あやしくなければリンクを開く',
   'リンクは開かず、公式アプリや自分で検索した公式サイトで確認する']},
- {t:2,q:'カフェの無料Wi-Fiを使うとき、いちばん近いものは?',o:[
+ {t:2,q:{pre:'無料Wi-Fiは、ふだんどうしている?',post:'これから、無料Wi-Fiをどうする?',dly:'この1か月、無料Wi-Fiは、どうしていた?'},o:[
   '名前もよく見ず、つながったWi-Fiでふつうに使う',
   '電波がいちばん強いWi-Fiにつないで、ふつうに使う',
   '店で教えてもらった名前のWi-Fiにつなぎ、鍵マーク(https)を確認して使う',
   'ログインや買い物などの大事な操作は、モバイル回線に切り替えるか、やらない']}
 ];
+const BTAG={pre:'ふだんの行動',post:'これからの行動',dly:'この1か月の行動'};
+const BSUB={pre:'',post:'いまの自分ではなく、これからの話。',dly:'実際にやっていたことを選ぼう。'};
+const BL={pre:'現状',post:'これから',dly:'実際'};
+// 「今日から、やってみること」(事後で選び、追跡で実行を確かめる)
+const PLAN=['サービスごとに、別のパスワードにする','パスワードを長くする(単語をつなぐ)','多要素認証をオンにする','あやしいメールやSMSのリンクは開かず、公式アプリや公式サイトで確認する','URLの本体(ドメイン)を確かめてから開く','無料Wi-Fiでは、大事な操作をしない(モバイル回線にする)','端末やアプリを、最新にしておく'];
 // 判断力(事前=A / 事後=B / 追跡=C)。各セットは話題ごとに2問(0,0,1,1,2,2の順)
 const JUD={
 pre:[
@@ -122,8 +128,8 @@ dly:[
 ]};
 const KT={
  pre:{tag:'適性検査',h:'捜査官適性検査',p:'任務の前に、いまの君の力を調べる。<br>ここでは正解・不正解は出ない。<b>ふだんの自分に近いもの</b>、<b>正しいと思うもの</b>を選ぼう。'},
- post:{tag:'昇格試験',h:'昇格試験',p:'任務おつかれさま。最後に昇格試験だ。<br>最初の検査とは<b>別の問題</b>。力を試そう。'},
- dly:{tag:'追跡調査',h:'追跡調査',p:'あの任務から時間がたった。<br>どれだけ身についているか、調べさせてほしい。'}
+ post:{tag:'昇格試験',h:'昇格試験',p:'任務おつかれさま。最後に昇格試験だ。<br>最初の検査とは<b>別の問題</b>。力を試そう。<br>「行動」の質問は、いまの自分ではなく、<b>これからどうするか</b>を答えよう。'},
+ dly:{tag:'追跡調査',h:'追跡調査',p:'あの任務から時間がたった。<br>どれだけ身についているか、調べさせてほしい。<br>「行動」の質問は、この1か月に<b>実際にやったこと</b>を選ぼう。'}
 };
 const RANKS=['見習い捜査官','捜査官','ベテラン捜査官','主任捜査官'];
 
@@ -172,7 +178,7 @@ function save(){try{localStorage.setItem(KEY(rec.cls,rec.no),JSON.stringify(rec)
 function b64enc(s){const by=new TextEncoder().encode(s);let b='';by.forEach(x=>b+=String.fromCharCode(x));return btoa(b).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
 function chk(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return h.toString(36).slice(-4).padStart(4,'0')}
 function makeCode(){
- const o={v:1,c:rec.cls,n:rec.no,t:{},m:rec.m1||null,r:rec.r||''};
+ const o={v:1,c:rec.cls,n:rec.no,t:{},m:rec.m1||null,r:rec.r||'',p:rec.plan||[],pd:rec.planDone||{}};
  for(const k of ['pre','post','dly'])if(rec.tests[k])o.t[k]=rec.tests[k];
  const p=b64enc(JSON.stringify(o));
  return 'SCI1-'+p+'-'+chk(p);
@@ -287,8 +293,8 @@ function question(){
  view(`<button class="back" data-a="pause">⏸ 中断する(あとで続きから)</button>
  <div class="mono mut">${KT[T.kind].tag} ${T.i+1}/${T.seq.length}</div>
  <div class="bar"><i style="width:${T.i/T.seq.length*100}%"></i></div>
- <span class="tag ${it.type==='b'?'c':'a'}">${it.type==='b'?'ふだんの行動':'判断力'}・${TOPICS[it.t]}</span>
- <h2>${esc(it.q)}</h2>`+order.map(k=>`<button class="opt" data-a="ans" data-k="${k}">${esc(it.o[k])}</button>`).join(''));
+ <span class="tag ${it.type==='b'?'c':'a'}">${it.type==='b'?BTAG[T.kind]:'判断力'}・${TOPICS[it.t]}</span>
+ <h2>${esc(it.type==='b'?it.q[T.kind]:it.q)}</h2>${it.type==='b'&&BSUB[T.kind]?`<p class="mut">${esc(BSUB[T.kind])}</p>`:''}`+order.map(k=>`<button class="opt" data-a="ans" data-k="${k}">${esc(it.o[k])}</button>`).join(''));
 }
 ACT.ans=d=>{
  const it=T.seq[T.i],k=+d.k;
@@ -337,14 +343,14 @@ const bars=(n,m)=>'■'.repeat(n)+'□'.repeat(m-n);
 function result(){
  const kinds=['pre','post','dly'].filter(k=>rec.tests[k]),KL={pre:'事前',post:'事後',dly:'追跡'};
  const first=rec.tests[kinds[0]],lastK=kinds[kinds.length-1],last=rec.tests[lastK];
- const head=kinds.map(k=>`<th>${KL[k]}</th>`).join('');
+ const head=kinds.map(k=>`<th>${KL[k]}</th>`).join(''),headB=kinds.map(k=>`<th>${BL[k]}</th>`).join('');
  const rowJ=TOPICS.map((n,t)=>`<tr><td>${n}</td>${kinds.map(k=>`<td class="mono">${bars(topicJ(rec.tests[k],t),2)}</td>`).join('')}</tr>`).join('');
  const rowB=TOPICS.map((n,t)=>`<tr><td>${n}</td>${kinds.map(k=>`<td class="mono">${bars(rec.tests[k].b[t],3)}</td>`).join('')}</tr>`).join('');
  let change='';
  if(kinds.length>1){
-  change=`<div class="panel"><h2>ふだんの行動の変化</h2>`+TOPICS.map((n,t)=>{
+  change=`<div class="panel"><h2>行動の変化</h2>`+TOPICS.map((n,t)=>{
    const a=first.b[t],b=last.b[t];
-   return `<p><b>${n}</b><br><span class="mut">${KL[kinds[0]]}:</span> ${esc(BEH[t].o[a])}<br><span class="${b>a?'up':''}">${KL[lastK]}: ${esc(BEH[t].o[b])}${b>a?' ▲':''}</span></p>`}).join('')+`</div>`;
+   return `<p><b>${n}</b><br><span class="mut">${BL[kinds[0]]}:</span> ${esc(BEH[t].o[a])}<br><span class="${b>a?'up':''}">${BL[lastK]}: ${esc(BEH[t].o[b])}${b>a?' ▲':''}</span></p>`}).join('')+`</div>`;
  }
  const wrong=JUD[lastK].map((q,i)=>({q,i})).filter(x=>last.j[x.i]===0);
  const review=wrong.length?`<div class="panel"><h2>まちがえた問題の解説</h2>`+wrong.map(x=>`<p><b>${esc(x.q.q)}</b><br><span class="up">答え: ${esc(x.q.o[x.q.a])}</span><br>${esc(x.q.e)}</p>`).join('')+`</div>`:`<div class="panel"><p class="okmsg">全問正解! すばらしい。</p></div>`;
@@ -352,11 +358,12 @@ function result(){
  <div class="panel" style="text-align:center"><div class="mut">階級</div><div class="big" style="color:var(--g)">${rankOf(last)}</div>
   <div class="mut">判断力 ${kinds.map(k=>sum(rec.tests[k].j)+'/6').join(' → ')}</div></div>
  <div class="panel"><h2>判断力(できた数/2問)</h2><table><tr><th></th>${head}</tr>${rowJ}</table></div>
- <div class="panel"><h2>ふだんの行動の安全度(最大3)</h2><table><tr><th></th>${head}</tr>${rowB}</table></div>
+ <div class="panel"><h2>行動の安全度(最大3)</h2><table><tr><th></th>${headB}</tr>${rowB}</table></div>
  ${change}${review}
- <div class="panel"><h2>今日から変えること</h2>
-  <p class="mut">1行で書いてみよう。</p>
-  <textarea id="refl" rows="3" maxlength="120" placeholder="例: パスワードを長い単語のつなぎにする">${esc(rec.r||'')}</textarea></div>
+ ${planHtml(lastK)}
+ <div class="panel"><h2>ほかにやってみること</h2>
+  <p class="mut">あれば、1行で書いてみよう。</p>
+  <textarea id="refl" rows="3" maxlength="120" placeholder="例: 友だちにも教える">${esc(rec.r||'')}</textarea></div>
  <div class="panel"><h2>記録コード</h2>
   <p>下のコードをコピーして、Teamsのフォームに貼り付けて提出しよう。</p>
   <textarea id="code" class="mono" rows="5" readonly></textarea>
@@ -364,6 +371,24 @@ function result(){
  <button class="btn sub" data-a="hub">本部にもどる</button>`);
  $('#code').value=makeCode();
 }
+function planHtml(lastK){
+ const plan=rec.plan||[],pd=rec.planDone||{};
+ if(lastK==='dly'){
+  return `<div class="panel"><h2>決めたことは、できた?</h2>`+(plan.length?plan.map(i=>`<div style="margin:14px 0"><div>${esc(PLAN[i])}</div><div>${[['2','やった'],['1','少しやった'],['0','やっていない']].map(([v,l])=>`<button class="chip ${pd[i]!==undefined&&String(pd[i])===v?'sel':''}" data-a="done" data-i="${i}" data-v="${v}">${l}</button>`).join('')}</div></div>`).join(''):'<p class="mut">前回は、決めたことがなかった。</p>')+`</div>`;
+ }
+ return `<div class="panel"><h2>今日から、やってみること</h2><p class="mut">できそうなものを選ぼう(いくつでもOK)。1か月後に、やってみたか聞くよ。</p>`+
+  PLAN.map((t,i)=>`<button class="tog ${plan.includes(i)?'on':''}" data-a="plan" data-i="${i}"><span class="sw"></span><span>${esc(t)}</span></button>`).join('')+`</div>`;
+}
+ACT.plan=(d,b)=>{
+ const i=+d.i;rec.plan=rec.plan||[];
+ const k=rec.plan.indexOf(i);if(k>=0)rec.plan.splice(k,1);else rec.plan.push(i);
+ rec.plan.sort((x,y)=>x-y);b.classList.toggle('on');save();$('#code').value=makeCode();
+};
+ACT.done=(d,b)=>{
+ rec.planDone=rec.planDone||{};rec.planDone[d.i]=+d.v;
+ b.parentNode.querySelectorAll('.chip').forEach(x=>x.classList.remove('sel'));b.classList.add('sel');
+ save();$('#code').value=makeCode();
+};
 ACT.result=result;
 app.addEventListener('input',e=>{
  if(e.target.id==='refl'){rec.r=e.target.value.slice(0,120);save();$('#code').value=makeCode()}
